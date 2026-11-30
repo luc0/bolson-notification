@@ -32,4 +32,24 @@ class UserFactory extends Factory
             'remember_token' => Str::random(10),
         ];
     }
+
+    /**
+     * Signed up with a passkey (huella): no phone or password, only the passkey.
+     */
+    public function passkeyOnly(): static
+    {
+        return $this->state(['phone' => null, 'password' => null])->withPasskey();
+    }
+
+    /**
+     * With a stored passkey. The credential is a placeholder: it can't pass a real WebAuthn ceremony.
+     */
+    public function withPasskey(string $name = 'iPhone'): static
+    {
+        return $this->afterCreating(fn (User $user) => $user->passkeys()->create([
+            'name' => $name,
+            'credential_id' => Str::random(43),
+            'credential' => ['aaguid' => '00000000-0000-0000-0000-000000000000'],
+        ]));
+    }
 }

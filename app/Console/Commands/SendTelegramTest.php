@@ -10,10 +10,10 @@ use Illuminate\Console\Command;
 class SendTelegramTest extends Command
 {
     protected $signature = 'telegram:send-test
-        {phone : Phone of the member, as registered}
+        {member : Phone of the member, as registered, or their id (members with a passkey may have no phone)}
         {message=🔔 Mensaje de prueba de Techito. Si lo ves, los avisos por Telegram funcionan. : Text to send}';
 
-    protected $description = 'Sends a test Telegram message to the member with this phone (needs the chat linked from the profile).';
+    protected $description = 'Sends a test Telegram message to the member with this phone (or id) (needs the chat linked from the profile).';
 
     public function handle(TelegramClient $telegram): int
     {
@@ -23,9 +23,9 @@ class SendTelegramTest extends Command
             return self::FAILURE;
         }
 
-        $user = User::where('phone', $this->argument('phone'))->first();
+        $user = User::findByPhoneOrId($this->argument('member'));
         if ($user === null) {
-            $this->error("No member with phone {$this->argument('phone')}.");
+            $this->error("No member with phone or id {$this->argument('member')}.");
 
             return self::FAILURE;
         }
@@ -44,7 +44,7 @@ class SendTelegramTest extends Command
             return self::FAILURE;
         }
 
-        $this->info("Sent to {$user->phone} (chat {$chatId}).");
+        $this->info("Sent to {$user->displayName()} (chat {$chatId}).");
 
         return self::SUCCESS;
     }

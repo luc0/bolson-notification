@@ -16,7 +16,8 @@ class PasswordController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $validated = $request->validateWithBag('updatePassword', [
-            'current_password' => ['required', 'current_password'],
+            // Members who signed up with a passkey have no password yet: they set the first one.
+            'current_password' => $request->user()->hasPassword() ? ['required', 'current_password'] : ['prohibited'],
             'password' => ['required', Password::defaults(), 'confirmed'],
         ]);
 

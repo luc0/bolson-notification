@@ -16,7 +16,8 @@ class ProfileUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'phone' => ['required', 'string', 'max:20', Rule::unique(User::class)->ignore($this->user()->id)],
+            // Optional with a passkey (huella): it's only the plan B to sign in.
+            'phone' => [Rule::requiredIf(! $this->user()->hasPasskeysEnabled()), 'nullable', 'string', 'max:20', Rule::unique(User::class)->ignore($this->user()->id)],
         ];
     }
 }

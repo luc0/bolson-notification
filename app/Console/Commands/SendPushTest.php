@@ -15,10 +15,10 @@ use NotificationChannels\WebPush\WebPushChannel;
 class SendPushTest extends Command
 {
     protected $signature = 'push:send-test
-        {phone : Phone of the member, as registered}
+        {member : Phone of the member, as registered, or their id (members with a passkey may have no phone)}
         {message=🔔 Notificación de prueba de Techito. Si la ves, las notificaciones funcionan. : Text to send}';
 
-    protected $description = 'Sends a test web push to every browser of the member with this phone (needs "Activar notificaciones" tapped in the app).';
+    protected $description = 'Sends a test web push to every browser of the member with this phone (or id) (needs "Activar notificaciones" tapped in the app).';
 
     public function handle(): int
     {
@@ -28,9 +28,9 @@ class SendPushTest extends Command
             return self::FAILURE;
         }
 
-        $user = User::where('phone', $this->argument('phone'))->first();
+        $user = User::findByPhoneOrId($this->argument('member'));
         if ($user === null) {
-            $this->error("No member with phone {$this->argument('phone')}.");
+            $this->error("No member with phone or id {$this->argument('member')}.");
 
             return self::FAILURE;
         }
@@ -62,7 +62,7 @@ class SendPushTest extends Command
         );
         Notification::sendNow($subscriber, $notification, [WebPushChannel::class]);
 
-        $this->info("Sent to {$sentCount} of {$browserCount} browsers of {$user->phone}.");
+        $this->info("Sent to {$sentCount} of {$browserCount} browsers of {$user->displayName()}.");
         foreach ($failures as $failure) {
             $this->warn("Failed: {$failure}");
         }

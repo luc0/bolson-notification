@@ -65,19 +65,19 @@ it('notifies new rentals only to active subscribers', function () {
 it('renews a subscription by phone from the command', function () {
     $subscriber = subscriberExpiringIn(-5);
 
-    $this->artisan('subscriptions:extend', ['phone' => $subscriber->user->phone])->assertSuccessful();
+    $this->artisan('subscriptions:extend', ['member' => $subscriber->user->phone])->assertSuccessful();
     expect($subscriber->fresh()->expires_at->equalTo(now()->addDays(30)))->toBeTrue();
 
-    $this->artisan('subscriptions:extend', ['phone' => $subscriber->user->phone, '--days' => 15])->assertSuccessful();
+    $this->artisan('subscriptions:extend', ['member' => $subscriber->user->phone, '--days' => 15])->assertSuccessful();
     expect($subscriber->fresh()->expires_at->equalTo(now()->addDays(45)))->toBeTrue();
 });
 
 it('fails to renew an unknown phone or with invalid days', function () {
     $user = User::factory()->create();
 
-    $this->artisan('subscriptions:extend', ['phone' => '000'])->assertFailed();
-    $this->artisan('subscriptions:extend', ['phone' => $user->phone, '--days' => 'abc'])->assertFailed();
-    $this->artisan('subscriptions:extend', ['phone' => $user->phone, '--days' => '0'])->assertFailed();
+    $this->artisan('subscriptions:extend', ['member' => '000'])->assertFailed();
+    $this->artisan('subscriptions:extend', ['member' => $user->phone, '--days' => 'abc'])->assertFailed();
+    $this->artisan('subscriptions:extend', ['member' => $user->phone, '--days' => '0'])->assertFailed();
 });
 
 it('reminds once the members that still use the app and whose subscription expires soon', function () {

@@ -5,7 +5,11 @@
         </h2>
 
         <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            {{ __('Actualizá el teléfono de tu cuenta.') }}
+            @if ($user->hasPasskeysEnabled())
+                Opcional: con celular y clave también podés entrar desde un dispositivo sin tu huella.
+            @else
+                {{ __('Actualizá el teléfono de tu cuenta.') }}
+            @endif
         </p>
     </header>
 
@@ -15,7 +19,7 @@
 
         <div>
             <x-input-label for="phone" :value="__('Teléfono')" />
-            <x-text-input id="phone" name="phone" type="tel" class="mt-1 block w-full" :value="old('phone', $user->phone)" required autofocus autocomplete="tel" placeholder="+54911xxxxxxx" />
+            <x-text-input id="phone" name="phone" type="tel" class="mt-1 block w-full" :value="old('phone', $user->phone)" :required="! $user->hasPasskeysEnabled()" autocomplete="tel" placeholder="+54911xxxxxxx" />
             <x-input-error class="mt-2" :messages="$errors->get('phone')" />
         </div>
 

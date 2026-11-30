@@ -39,7 +39,7 @@ Las que usa la app además de las estándar de Laravel (`APP_*`, `DB_*`, `SESSIO
 | `APP_NAME` | `Techito` | Nombre en el título de la pestaña y al instalar en iPhone (el de Android sale de `public/manifest.webmanifest`). Cambiarlo cambia el nombre de la cookie de sesión: todos tienen que volver a loguearse una vez. |
 | `APP_ENV` | `production` | Las rutas de debug de push solo existen con `local`. |
 | `APP_DEBUG` | `false` | |
-| `APP_URL` | `https://<dominio>` | Se usa en el link de las notificaciones push. |
+| `APP_URL` | `https://<dominio>` | Se usa en el link de las notificaciones push. Su dominio es también el de las huellas (`config/passkeys.php`): cambiarlo invalida todas (sección 11). |
 | `APP_VERSION` | sin definir | Versión que se ve abajo a la derecha ("v…"). Sin definir es el hash corto del commit deployado (se lee de `.git`), así que cambia sola en cada deploy y la app instalada se recarga sola al volver a abrirla (`GET /version`). |
 | `APP_LOCALE` | `es` o sin definir | Idioma de los textos del framework y de Breeze (`lang/es.json`, `lang/es/*.php`). Si el `.env` de Forge quedó con `APP_LOCALE=en` (viene así del `.env.example` de Laravel), esos textos se ven en inglés. |
 | `APP_TIMEZONE` | `America/Argentina/Buenos_Aires` | **Importante**: el scraper corre "días hábiles a las 17:00" en esta zona. Sin esto son las 17:00 UTC (14:00 en Argentina). |
@@ -151,6 +151,18 @@ php artisan market:snapshot --backfill
 
 Verificar: `php artisan tinker --execute="echo App\\Domains\\Rentals\\Models\\RentalPriceChange::count();"` igual a la cantidad de alquileres, y en el log de la próxima corrida, líneas `🔗 ... recognized by external_id`, `⏳ ... to confirm` (y en la corrida siguiente la misma fuente se vuelve a mandar a la IA aunque no haya cambiado) o `⚠️ Price change ignored` si las hubo.
 
+### Entrar con huella (passkeys)
+
+Migraciones nuevas (`2026_11_30_000000` y `000001`), sin cambios de datos: tabla `passkeys` y `phone` / `password` de `users` pasan a aceptar vacío (las cuentas con huella no tienen ninguno). El `down` de la segunda falla si ya hay cuentas sin teléfono o sin clave.
+
+Dependencias nuevas: `laravel/passkeys` (composer) y `@laravel/passkeys` (npm); el script de deploy ya las instala. No hay variables de entorno nuevas (el dominio sale de `APP_URL`).
+
+Verificar desde un celular, en el dominio de prod:
+- `/register` → "Crear cuenta con huella" → entra al listado sin pedir el celular. En el menú aparece "Cuenta #<id>".
+- Cerrar sesión → `/login` → "Entrar con huella" → entra.
+- Perfil de una cuenta con celular → "Agregar huella en este dispositivo" → aparece en la lista; cerrar sesión y entrar con huella.
+- `php artisan subscriptions:extend <id>` encuentra la cuenta sin celular.
+
 ## 7. Verificación después de cada deploy
 
 - [ ] La home carga con HTTPS y se puede loguear.
@@ -169,6 +181,7 @@ Verificar: `php artisan tinker --execute="echo App\\Domains\\Rentals\\Models\\Re
 | Avisos que aparecen y desaparecen | La IA a veces saltea algunos avisos de un listado largo: quedan inactivos hasta la corrida siguiente. | Pendiente en `docs/todo.md`: desactivar recién tras N corridas. |
 | Fallas por sitio | Si la IA o la importación falla, no se guarda el snapshot y el sitio se reintenta en la próxima corrida. | Nada; revisar el log si se repite. |
 | VAPID | Cambiar las claves invalida todas las suscripciones. | No regenerarlas. |
+| Huellas (passkeys) | Atadas al dominio de `APP_URL`. Una cuenta solo con huella que pierde el celular (o cambia sin sincronizar el llavero) no puede entrar: todavía no hay recuperación. | Cambiar de dominio una sola vez (sección 11). Para ayudar a alguien: crearle una cuenta nueva y renovarla con `subscriptions:extend <id>`. |
 | Cotización del dólar | `market:snapshot` la baja de api.argentinadatos.com (pública, sin clave). Si no responde, usa las cotizaciones guardadas: el mes sin cotización queda sin los avisos en otra moneda. | Volver a correr `php artisan market:snapshot --month=YYYY-MM` cuando la API vuelva. |
 | Suscripciones | Vencen (`subscribers.expires_at`): sin suscripción activa no hay avisos y el listado se ve con retraso. La renovación es manual. | Renovar: `php artisan subscriptions:extend <teléfono>` (suma `SUBSCRIPTION_DURATION_DAYS`, o `--days=N`). |
 
@@ -326,6 +339,7 @@ Hoy prod usa un dominio provisorio gratuito de Forge (`*.on-forge.com`). Esta gu
 - **Suscripciones push**: quedan atadas al dominio (origen) donde se activaron. Con el dominio nuevo, **cada usuario tiene que volver a tocar "Activar notificaciones"**. Las del dominio viejo dejan de servir.
 - **PWA instalada**: la app instalada en el celular apunta al dominio viejo. Hay que desinstalarla y volver a instalarla desde el dominio nuevo.
 - **Sesiones**: las cookies son por dominio, todos tienen que volver a loguearse.
+- **Huellas (passkeys)**: quedan atadas al dominio donde se crearon y no sirven en el nuevo. **Las cuentas que solo tienen huella (sin celular y clave) quedan sin forma de entrar.** Antes del cambio, avisar a esos usuarios que carguen celular y clave en el perfil (o que creen una cuenta nueva y pasarles la suscripción a mano con `subscriptions:extend`). Después, cada uno agrega la huella de nuevo desde el perfil.
 
 Esto pasa igual sea cual sea el dominio provisorio (Forge, sslip.io, etc.): conviene cambiar de dominio **una sola vez** y lo antes posible, antes de que haya muchos usuarios.
 

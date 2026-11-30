@@ -1,0 +1,193 @@
+<?php
+
+use App\Domains\Members\Actions\RegisterMemberWithPasskey;
+use App\Domains\Members\Models\User;
+use App\Domains\Subscriptions\Models\Subscriber;
+use Laravel\Passkeys\Actions\StorePasskey;
+use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
+use Laravel\Passkeys\Passkey;
+use Webauthn\PublicKeyCredential;
+use Webauthn\PublicKeyCredentialCreationOptions;
+use Webauthn\PublicKeyCredentialRpEntity;
+use Webauthn\PublicKeyCredentialUserEntity;
+
+/*
+| Passkeys (huella). A real WebAuthn ceremony needs a browser authenticator, so the passkey
+| itself is faked (StorePasskey mocked, placeholder credentials in UserFactory::withPasskey()).
+| The ceremony is tested by hand on phones (docs/todo.md).
+*/
+
+function fakeStorePasskey(): void
+{
+    app()->instance(StorePasskey::class, new class extends StorePasskey
+    {
+        public function __invoke($user, string $name, PublicKeyCredential $credential, PublicKeyCredentialCreationOptions $options): Passkey
+        {
+            return $user->passkeys()->create(['name' => $name, 'credential_id' => 'credential-1', 'credential' => []]);
+        }
+    });
+}
+
+function signUpWithPasskey(): User
+{
+    $options = PublicKeyCredentialCreationOptions::create(
+        rp: PublicKeyCredentialRpEntity::create('localhost', 'localhost'),
+        user: PublicKeyCredentialUserEntity::create('Alquileres Comarca', bin2hex(random_bytes(32)), 'Alquileres Comarca'),
+        challenge: random_bytes(32),
+    );
+
+    return app(RegisterMemberWithPasskey::class)->handle('iPhone', Mockery::mock(PublicKeyCredential::class), $options);
+}
+
+test('login and register pages offer the huella first', function () {
+    $this->get('/login')->assertOk()->assertSeeInOrder(['Entrar con huella', 'o con celular y clave', 'phone']);
+    $this->get('/register')->assertOk()->assertSeeInOrder(['Crear cuenta con huella', 'No te pedimos el celular', 'phone']);
+});
+
+test('sign-up options ask for a discoverable passkey with a new random handle each time', function () {
+    $first = $this->get('/register/passkey/options')->assertOk()->json('options');
+    $second = $this->get('/register/passkey/options')->json('options');
+
+    expect($first['authenticatorSelection']['residentKey'])->toBe('required')
+        ->and($first['authenticatorSelection']['userVerification'])->toBe('required')
+        ->and($first['user']['name'])->toStartWith(config('app.name'))
+        ->and($first['user']['id'])->not->toBe($second['user']['id'])
+        ->and($first['excludeCredentials'] ?? [])->toBe([]);
+    $this->assertNotNull(session('passkey.registration_options'));
+});
+
+test('sign-up options are only for guests', function () {
+    $this->actingAs(User::factory()->create())
+        ->get('/register/passkey/options')
+        ->assertRedirect();
+});
+
+test('signing up with a passkey creates a subscribed member without phone or password', function () {
+    fakeStorePasskey();
+
+    $user = signUpWithPasskey();
+
+    expect($user->phone)->toBeNull()
+        ->and($user->password)->toBeNull()
+        ->and($user->passkeys()->pluck('name')->all())->toBe(['iPhone'])
+        ->and(Subscriber::forUser($user)->isActive())->toBeTrue();
+});
+
+test('an invalid passkey creates no member', function () {
+    app()->instance(StorePasskey::class, new class extends StorePasskey
+    {
+        public function __invoke($user, string $name, PublicKeyCredential $credential, PublicKeyCredentialCreationOptions $options): Passkey
+        {
+            throw InvalidPasskeyException::make();
+        }
+    });
+
+    expect(fn () => signUpWithPasskey())->toThrow(InvalidPasskeyException::class);
+    expect(User::count())->toBe(0)
+        ->and(Subscriber::count())->toBe(0);
+});
+
+test('saving the passkey of a new member needs the options from the same session', function () {
+    $this->postJson('/register/passkey', [
+        'name' => 'iPhone',
+        'credential' => ['id' => 'x', 'rawId' => 'x', 'type' => 'public-key', 'response' => ['clientDataJSON' => 'x']],
+    ])->assertUnprocessable();
+
+    expect(User::count())->toBe(0);
+});
+
+test('a member without phone can use the app and is shown by id', function () {
+    $user = User::factory()->passkeyOnly()->create();
+
+    $this->actingAs($user)->get('/')->assertOk()->assertSee("Cuenta #{$user->id}");
+    $this->actingAs($user)->get('/profile')->assertOk()
+        ->assertSee('Entrar con huella')
+        ->assertSee('Es tu única forma de entrar')
+        ->assertDontSee('Current Password');
+});
+
+test('a member without password cannot sign in with phone and password', function () {
+    $user = User::factory()->create(['password' => null]);
+
+    $this->post('/login', ['phone' => $user->phone, 'password' => ''])->assertSessionHasErrors();
+    $this->assertGuest();
+});
+
+test('the phone is optional for members with a passkey', function () {
+    $withPasskey = User::factory()->withPasskey()->create();
+    $withoutPasskey = User::factory()->create();
+
+    $this->actingAs($withPasskey)->patch('/profile', ['phone' => ''])->assertSessionHasNoErrors();
+    $this->actingAs($withoutPasskey)->patch('/profile', ['phone' => ''])->assertSessionHasErrors('phone');
+
+    expect($withPasskey->refresh()->phone)->toBeNull();
+});
+
+test('a member without password sets the first one without the current one', function () {
+    $user = User::factory()->passkeyOnly()->create();
+
+    $this->actingAs($user)
+        ->put('/password', ['password' => 'nueva-clave-123', 'password_confirmation' => 'nueva-clave-123'])
+        ->assertSessionHasNoErrors();
+
+    expect($user->refresh()->hasPassword())->toBeTrue();
+});
+
+test('the only way in cannot be deleted', function () {
+    $user = User::factory()->passkeyOnly()->create();
+
+    $this->actingAs($user)
+        ->from('/profile')
+        ->delete(route('passkey.destroy', $user->passkeys()->first()))
+        ->assertSessionHasErrors('passkey');
+
+    expect($user->passkeys()->count())->toBe(1);
+});
+
+test('a passkey can be deleted when there is another way in', function () {
+    $withPassword = User::factory()->withPasskey()->create();
+    $withTwoPasskeys = User::factory()->passkeyOnly()->withPasskey('Mac')->create();
+
+    $this->actingAs($withPassword)->from('/profile')
+        ->delete(route('passkey.destroy', $withPassword->passkeys()->first()))
+        ->assertSessionHasNoErrors();
+    $this->actingAs($withTwoPasskeys)->from('/profile')
+        ->delete(route('passkey.destroy', $withTwoPasskeys->passkeys()->first()))
+        ->assertSessionHasNoErrors();
+
+    expect($withPassword->passkeys()->count())->toBe(0)
+        ->and($withTwoPasskeys->passkeys()->count())->toBe(1);
+});
+
+test('a member cannot delete the passkey of another one', function () {
+    $owner = User::factory()->withPasskey()->create();
+
+    $this->actingAs(User::factory()->create())
+        ->delete(route('passkey.destroy', $owner->passkeys()->first()))
+        ->assertForbidden();
+
+    expect($owner->passkeys()->count())->toBe(1);
+});
+
+test('a member without password confirms with the passkey to delete the account', function () {
+    $user = User::factory()->passkeyOnly()->create();
+
+    $this->actingAs($user)->delete('/profile')->assertSessionHasErrorsIn('userDeletion', 'password');
+    expect($user->fresh())->not->toBeNull();
+
+    // What laravel/passkeys' /passkeys/confirm does after verifying the passkey.
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => now()->unix()])
+        ->delete('/profile')
+        ->assertRedirect('/');
+    expect($user->fresh())->toBeNull()
+        ->and(Passkey::count())->toBe(0);
+});
+
+test('member commands find members without phone by id', function () {
+    $user = User::factory()->passkeyOnly()->create();
+
+    $this->artisan('subscriptions:extend', ['member' => (string) $user->id])
+        ->expectsOutputToContain("Cuenta #{$user->id}")
+        ->assertSuccessful();
+});

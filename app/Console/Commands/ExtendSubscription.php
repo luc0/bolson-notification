@@ -9,16 +9,16 @@ use Illuminate\Console\Command;
 class ExtendSubscription extends Command
 {
     protected $signature = 'subscriptions:extend
-        {phone : Phone of the member, as registered}
+        {member : Phone of the member, as registered, or their id (members with a passkey may have no phone)}
         {--days= : Days to add (default: subscriptions.duration_days)}';
 
-    protected $description = 'Renews the subscription of the member with this phone: adds the days from the current expiry, or from now if it already expired.';
+    protected $description = 'Renews the subscription of the member with this phone (or id): adds the days from the current expiry, or from now if it already expired.';
 
     public function handle(): int
     {
-        $user = User::where('phone', $this->argument('phone'))->first();
+        $user = User::findByPhoneOrId($this->argument('member'));
         if ($user === null) {
-            $this->error("No member with phone {$this->argument('phone')}.");
+            $this->error("No member with phone or id {$this->argument('member')}.");
 
             return self::FAILURE;
         }
@@ -34,7 +34,7 @@ class ExtendSubscription extends Command
         $subscriber = Subscriber::forUser($user);
         $subscriber->extend($days === null ? null : (int) $days);
 
-        $this->info("Subscription of {$user->phone} now expires on {$subscriber->expires_at->format('d/m/Y H:i')}.");
+        $this->info("Subscription of {$user->displayName()} now expires on {$subscriber->expires_at->format('d/m/Y H:i')}.");
 
         return self::SUCCESS;
     }

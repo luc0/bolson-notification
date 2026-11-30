@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\PasskeyRegisteredUserController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
@@ -16,6 +17,15 @@ Route::middleware('guest')->group(function () {
         ->name('register');
 
     Route::post('register', [RegisteredUserController::class, 'store']);
+
+    // Sign up with a passkey (huella). Login and adding one from the profile use laravel/passkeys' routes.
+    Route::get('register/passkey/options', [PasskeyRegisteredUserController::class, 'options'])
+        ->middleware('throttle:6,1')
+        ->name('register.passkey.options');
+
+    Route::post('register/passkey', [PasskeyRegisteredUserController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('register.passkey');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');

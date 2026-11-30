@@ -23,33 +23,54 @@
                 {{ __('Are you sure you want to delete your account?') }}
             </h2>
 
-            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
-            </p>
+            @if ($user->hasPassword())
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                    {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
+                </p>
 
-            <div class="mt-6">
-                <x-input-label for="password" value="{{ __('Password') }}" class="sr-only" />
+                <div class="mt-6">
+                    <x-input-label for="password" value="{{ __('Password') }}" class="sr-only" />
 
-                <x-text-input
-                    id="password"
-                    name="password"
-                    type="password"
-                    class="mt-1 block w-3/4"
-                    placeholder="{{ __('Password') }}"
-                />
+                    <x-text-input
+                        id="password"
+                        name="password"
+                        type="password"
+                        class="mt-1 block w-3/4"
+                        placeholder="{{ __('Password') }}"
+                    />
+
+                    <x-input-error :messages="$errors->userDeletion->get('password')" class="mt-2" />
+                </div>
+
+                <div class="mt-6 flex justify-end">
+                    <x-secondary-button x-on:click="$dispatch('close')">
+                        {{ __('Cancel') }}
+                    </x-secondary-button>
+
+                    <x-danger-button class="ms-3">
+                        {{ __('Delete Account') }}
+                    </x-danger-button>
+                </div>
+            @else
+                {{-- Without a password: confirm with the passkey, then the form is submitted. --}}
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                    Se borra todo y no se puede recuperar. Confirmá con tu huella para borrar la cuenta.
+                </p>
 
                 <x-input-error :messages="$errors->userDeletion->get('password')" class="mt-2" />
-            </div>
 
-            <div class="mt-6 flex justify-end">
-                <x-secondary-button x-on:click="$dispatch('close')">
-                    {{ __('Cancel') }}
-                </x-secondary-button>
+                <div class="mt-6 flex justify-end" x-data="passkeyConfirm(@js(route('passkey.confirm-options')), @js(route('passkey.confirm')))">
+                    <x-secondary-button x-on:click="$dispatch('close')">
+                        {{ __('Cancel') }}
+                    </x-secondary-button>
 
-                <x-danger-button class="ms-3">
-                    {{ __('Delete Account') }}
-                </x-danger-button>
-            </div>
+                    <x-danger-button type="button" class="ms-3" x-on:click="run()" x-bind:disabled="loading">
+                        Confirmar con huella y borrar
+                    </x-danger-button>
+
+                    <p x-show="error" x-text="error" class="ms-3 self-center text-sm text-red-600 dark:text-red-400"></p>
+                </div>
+            @endif
         </form>
     </x-modal>
 </section>

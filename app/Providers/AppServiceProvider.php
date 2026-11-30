@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Domains\Harvesting\Contracts\RentalScraper;
 use App\Domains\Harvesting\Services\BrowserRentalScraper;
 use App\Domains\Harvesting\Services\FakeRentalScraper;
+use App\Domains\Members\Actions\DeletePasskeyKeepingAccess;
 use App\Domains\Members\Models\User;
 use App\Domains\Subscriptions\Models\Subscriber;
 use Illuminate\Auth\Events\Registered;
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Passkeys\Actions\DeletePasskey;
+use Laravel\Passkeys\Passkeys;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +29,9 @@ class AppServiceProvider extends ServiceProvider
 
             return $app->make(BrowserRentalScraper::class);
         });
+
+        // A member without phone and password can't delete their last passkey (huella).
+        $this->app->bind(DeletePasskey::class, DeletePasskeyKeepingAccess::class);
     }
 
     public function boot(): void
@@ -39,6 +45,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Stable aliases instead of class names in polymorphic columns (e.g. push_subscriptions.subscribable_type),
         // so moving or renaming a model doesn't break stored rows.
+        // Passkeys (huella, laravel/passkeys): the member model lives in Members, not App\Models.
+        Passkeys::useUserModel(User::class);
+
         Relation::morphMap([
             'subscriber' => Subscriber::class,
             'user' => User::class,

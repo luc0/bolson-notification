@@ -28,7 +28,7 @@ it('sends a test push to every browser of the member and reports each one', func
     // The package gives the channel its own WebPush (contextual binding): replace the whole channel.
     app()->instance(WebPushChannel::class, new WebPushChannel($webPush, app(ReportHandler::class)));
 
-    $this->artisan('push:send-test', ['phone' => '2944123456'])
+    $this->artisan('push:send-test', ['member' => '2944123456'])
         ->expectsOutput('Sent to 1 of 2 browsers of 2944123456.')
         ->expectsOutput('Failed: Gone (expired, removed)')
         ->assertFailed();
@@ -39,13 +39,13 @@ it('sends a test push to every browser of the member and reports each one', func
 it('fails without VAPID keys, for an unknown phone or without subscribed browsers', function () {
     User::factory()->create(['phone' => '2944123456']);
 
-    $this->artisan('push:send-test', ['phone' => '000'])->assertFailed();
-    $this->artisan('push:send-test', ['phone' => '2944123456'])
+    $this->artisan('push:send-test', ['member' => '000'])->assertFailed();
+    $this->artisan('push:send-test', ['member' => '2944123456'])
         ->expectsOutputToContain('Activar notificaciones')
         ->assertFailed();
 
     config(['webpush.vapid.public_key' => null]);
-    $this->artisan('push:send-test', ['phone' => '2944123456'])
+    $this->artisan('push:send-test', ['member' => '2944123456'])
         ->expectsOutputToContain('VAPID')
         ->assertFailed();
 });

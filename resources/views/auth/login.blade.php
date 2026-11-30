@@ -2,13 +2,25 @@
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
+    <div x-data="passkeyLogin">
+        <x-passkey-button hint="Usás la huella, la cara o el PIN del celu. No hace falta escribir nada.">
+            Entrar con huella
+        </x-passkey-button>
+
+        <div x-show="supported" class="my-6 flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400">
+            <span class="h-px flex-1 bg-gray-200 dark:bg-gray-700"></span>
+            o con celular y clave
+            <span class="h-px flex-1 bg-gray-200 dark:bg-gray-700"></span>
+        </div>
+    </div>
+
     <form method="POST" action="{{ route('login') }}">
         @csrf
 
         <!-- Phone Number -->
         <div>
             <x-input-label for="phone" :value="__('Número de teléfono')" />
-            <x-text-input id="phone" class="block mt-1 w-full" type="tel" name="phone" :value="old('phone')" required autofocus autocomplete="phone" placeholder="+54911xxxxxxx" />
+            <x-text-input id="phone" class="block mt-1 w-full" type="tel" name="phone" :value="old('phone')" required autocomplete="tel" placeholder="+54911xxxxxxx" />
             <x-input-error :messages="$errors->get('phone')" class="mt-2" />
         </div>
 

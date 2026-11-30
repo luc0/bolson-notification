@@ -20,7 +20,7 @@ Por eso lo que se cobra es la **velocidad** (avisos al instante y ver lo último
 | Avisos por Telegram y/o push | No | Sí |
 | Terrenos | No (por ahora solo admin) | No (por ahora solo admin) |
 
-- **Registrarse** = tener cuenta (celular + clave). Te deja usar la app gratis, con retraso.
+- **Registrarse** = tener cuenta: con huella (sin dar el celular, la opción principal desde 2026-11-30) o con celular + clave. Te deja usar la app gratis, con retraso. No pedimos el celular porque la gente no lo quiere dar y no hace falta (Telegram se vincula sin celular); el costo es que se pueden crear cuentas gratis sin límite y que, sin celular, no hay cómo recuperar la cuenta todavía.
 - **Suscribirse** = tener una suscripción vigente (fecha de vencimiento a futuro). Te da los avisos y ver lo último.
 - Al vencer la suscripción no se borra nada: el usuario vuelve a ser "registrado" (deja de recibir avisos y vuelve a ver con retraso).
 
@@ -55,7 +55,7 @@ Primer paso (con la suscripción): guardar la última vez que el usuario abrió 
 ### Beta gratis (v1.0): registrarse te suscribe
 
 - **Registrarse = suscribirse automáticamente**, por las dos vías:
-  - Registro web (queda abierto).
+  - Registro web (queda abierto), con huella o con celular y clave.
   - Alta desde el bot de Telegram (solo admin): un comando con el celular crea el usuario (clave inicial 12345) y lo suscribe.
 - Duración de la suscripción en la beta: **1 mes** (en config, para poder cambiarla).
 - **Renovación a pedido:** al vencer, el usuario me pide renovar y yo le doy otro mes. Suma desde el vencimiento si todavía no venció, o desde hoy si ya venció.
