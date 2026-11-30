@@ -11,7 +11,7 @@ use Webauthn\PublicKeyCredential;
 use Webauthn\PublicKeyCredentialCreationOptions;
 
 /**
- * Creates a member without phone or password, signed in only with the passkey (huella) just created,
+ * Creates an anonymous member (no phone or password, only the alias), signed in with the passkey (huella) just created,
  * and fires Registered (Subscriptions subscribes them, like RegisterMember).
  */
 class RegisterMemberWithPasskey
@@ -21,10 +21,10 @@ class RegisterMemberWithPasskey
     /**
      * @throws InvalidPasskeyException when the passkey is invalid or already registered (no member is created).
      */
-    public function handle(string $passkeyName, PublicKeyCredential $credential, PublicKeyCredentialCreationOptions $options): User
+    public function handle(string $alias, string $passkeyName, PublicKeyCredential $credential, PublicKeyCredentialCreationOptions $options): User
     {
-        $user = DB::transaction(function () use ($passkeyName, $credential, $options) {
-            $user = User::create();
+        $user = DB::transaction(function () use ($alias, $passkeyName, $credential, $options) {
+            $user = User::create(['name' => $alias]);
             ($this->storePasskey)($user, $passkeyName, $credential, $options);
 
             return $user;

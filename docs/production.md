@@ -153,15 +153,15 @@ Verificar: `php artisan tinker --execute="echo App\\Domains\\Rentals\\Models\\Re
 
 ### Entrar con huella (passkeys)
 
-Migraciones nuevas (`2026_11_30_000000` y `000001`), sin cambios de datos: tabla `passkeys` y `phone` / `password` de `users` pasan a aceptar vacío (las cuentas con huella no tienen ninguno). El `down` de la segunda falla si ya hay cuentas sin teléfono o sin clave.
+Migraciones nuevas (`2026_11_30_000000` a `000002`): tabla `passkeys`; `phone` / `password` de `users` pasan a aceptar vacío (las cuentas con huella no tienen ninguno; el `down` falla si ya hay cuentas así); y `users.name` con el alias anónimo de cada cuenta ("Coihue 4821"), que la migración completa sola para las cuentas existentes.
 
 Dependencias nuevas: `laravel/passkeys` (composer) y `@laravel/passkeys` (npm); el script de deploy ya las instala. No hay variables de entorno nuevas (el dominio sale de `APP_URL`).
 
 Verificar desde un celular, en el dominio de prod:
-- `/register` → "Crear cuenta con huella" → entra al listado sin pedir el celular. En el menú aparece "Cuenta #<id>".
+- `/register` → "Crear cuenta con huella" → entra al listado sin pedir el celular. En el menú aparece "Mi cuenta" y en el perfil el alias.
 - Cerrar sesión → `/login` → "Entrar con huella" → entra.
 - Perfil de una cuenta con celular → "Agregar huella en este dispositivo" → aparece en la lista; cerrar sesión y entrar con huella.
-- `php artisan subscriptions:extend <id>` encuentra la cuenta sin celular.
+- `php artisan subscriptions:extend "<alias>"` encuentra la cuenta sin celular (también por id).
 
 ## 7. Verificación después de cada deploy
 
@@ -181,7 +181,7 @@ Verificar desde un celular, en el dominio de prod:
 | Avisos que aparecen y desaparecen | La IA a veces saltea algunos avisos de un listado largo: quedan inactivos hasta la corrida siguiente. | Pendiente en `docs/todo.md`: desactivar recién tras N corridas. |
 | Fallas por sitio | Si la IA o la importación falla, no se guarda el snapshot y el sitio se reintenta en la próxima corrida. | Nada; revisar el log si se repite. |
 | VAPID | Cambiar las claves invalida todas las suscripciones. | No regenerarlas. |
-| Huellas (passkeys) | Atadas al dominio de `APP_URL`. Una cuenta solo con huella que pierde el celular (o cambia sin sincronizar el llavero) no puede entrar: todavía no hay recuperación. | Cambiar de dominio una sola vez (sección 11). Para ayudar a alguien: crearle una cuenta nueva y renovarla con `subscriptions:extend <id>`. |
+| Huellas (passkeys) | Atadas al dominio de `APP_URL`. Una cuenta solo con huella que pierde el celular (o cambia sin sincronizar el llavero) no puede entrar: todavía no hay recuperación. | Cambiar de dominio una sola vez (sección 11). Para ayudar a alguien: que cree una cuenta nueva, te pase el alias del perfil y renovarla con `subscriptions:extend "<alias>"`. |
 | Cotización del dólar | `market:snapshot` la baja de api.argentinadatos.com (pública, sin clave). Si no responde, usa las cotizaciones guardadas: el mes sin cotización queda sin los avisos en otra moneda. | Volver a correr `php artisan market:snapshot --month=YYYY-MM` cuando la API vuelva. |
 | Suscripciones | Vencen (`subscribers.expires_at`): sin suscripción activa no hay avisos y el listado se ve con retraso. La renovación es manual. | Renovar: `php artisan subscriptions:extend <teléfono>` (suma `SUBSCRIPTION_DURATION_DAYS`, o `--days=N`). |
 

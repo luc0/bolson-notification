@@ -39,9 +39,9 @@ Laravel app that scrapes rental listings (El Bolsón / Lago Puelo), processes th
 - Reclassify city / neighborhood / property use without AI: `rentals:classify`, `lands:classify`, `houses:classify`
 - Recalculate the price charts: `market:snapshot --backfill`
 - Check DB connection: `php artisan db:test`
-- Send a test Telegram message to a member (chat linked from the profile): `php artisan telegram:send-test <phone|id> "<message>"`
-- Send a test web push to every browser of a member ("Activar notificaciones" tapped in the app): `php artisan push:send-test <phone|id> "<message>"` (reports each browser; expired ones are removed)
-- Renew a subscription by hand: `subscriptions:extend <phone|id> [--days=]` (members who signed up with a passkey have no phone: use the id, shown as "Cuenta #id")
+- Send a test Telegram message to a member (chat linked from the profile): `php artisan telegram:send-test <phone|alias|id> "<message>"`
+- Send a test web push to every browser of a member ("Activar notificaciones" tapped in the app): `php artisan push:send-test <phone|alias|id> "<message>"` (reports each browser; expired ones are removed)
+- Renew a subscription by hand: `subscriptions:extend <phone|alias|id> [--days=]` (members who signed up with a passkey have no phone: use the alias from their profile, e.g. `"Coihue 4821"`)
 - If permission errors after using Sail:
   `rm -f bootstrap/cache/*.php && mkdir -p storage/logs && chmod -R 777 storage bootstrap/cache`
 
@@ -64,7 +64,7 @@ Laravel app that scrapes rental listings (El Bolsón / Lago Puelo), processes th
 - Market: to add a chart, implement `PriceSeries` and list it in `config/market.php`. After changing what a series measures or the `size_ranges`, run `market:snapshot --backfill` (and add it to "Próximo deploy" in `docs/production.md`).
 - Subscriptions: only active subscribers (`Subscriber::active()`) get notifications; without one (admins excepted) the listing is delayed `free_delay_days`. Rules in `docs/business/strategy.md`.
 - Push routes are web routes under `auth` (session + CSRF); there are no API routes.
-- Passkeys ("huella" in the UI, `laravel/passkeys`, ADR-006): `users.phone` and `users.password` can be null (passkey-only accounts); use `User::displayName()` / `findByPhoneOrId()`, never assume a phone. Passkeys are bound to the `APP_URL` domain: ones made on localhost or an ngrok URL don't work elsewhere (test on phones with a fixed ngrok domain), and changing the prod domain locks out passkey-only accounts.
+- Passkeys ("huella" in the UI, `laravel/passkeys`, ADR-006): `users.phone` and `users.password` can be null (passkey-only accounts); never assume a phone. Every member has an anonymous alias in `users.name` (`MemberAlias`, "Coihue 4821"): it names the passkey and identifies the account for support, but the app only shows it in the profile, read-only. Commands find members with `User::findByReference()` (phone, alias or id). Passkeys are bound to the `APP_URL` domain: ones made on localhost or an ngrok URL don't work elsewhere (test on phones with a fixed ngrok domain), and changing the prod domain locks out passkey-only accounts.
 - Telegram: local uses its own dev bot, never the prod one (`TechitoBot`). Run `telegram:set-webhook` whenever `APP_URL` changes (`switch-url.sh ngrok` does it).
 - PWA: a deploy reaches the installed app on its own (`GET /version`); only manifest changes (name, icon) need a reinstall.
 

@@ -3,7 +3,7 @@
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
     <div x-data="passkeyLogin">
-        <x-passkey-button hint="Usás la huella, la cara o el PIN del celu. No hace falta escribir nada.">
+        <x-passkey-button hint="Entrás con la huella, la cara o el PIN del celu. Es anónimo: no hace falta escribir nada.">
             Entrar con huella
         </x-passkey-button>
 

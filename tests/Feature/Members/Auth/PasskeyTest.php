@@ -32,16 +32,16 @@ function signUpWithPasskey(): User
 {
     $options = PublicKeyCredentialCreationOptions::create(
         rp: PublicKeyCredentialRpEntity::create('localhost', 'localhost'),
-        user: PublicKeyCredentialUserEntity::create('Alquileres Comarca', bin2hex(random_bytes(32)), 'Alquileres Comarca'),
+        user: PublicKeyCredentialUserEntity::create('Coihue 4821', bin2hex(random_bytes(32)), 'Coihue 4821'),
         challenge: random_bytes(32),
     );
 
-    return app(RegisterMemberWithPasskey::class)->handle('iPhone', Mockery::mock(PublicKeyCredential::class), $options);
+    return app(RegisterMemberWithPasskey::class)->handle('Coihue 4821', 'iPhone', Mockery::mock(PublicKeyCredential::class), $options);
 }
 
 test('login and register pages offer the huella first', function () {
     $this->get('/login')->assertOk()->assertSeeInOrder(['Entrar con huella', 'o con celular y clave', 'phone']);
-    $this->get('/register')->assertOk()->assertSeeInOrder(['Crear cuenta con huella', 'No te pedimos el celular', 'phone']);
+    $this->get('/register')->assertOk()->assertSeeInOrder(['Crear cuenta con huella', 'Tu cuenta es anónima', 'phone']);
 });
 
 test('sign-up options ask for a discoverable passkey with a new random handle each time', function () {
@@ -50,7 +50,8 @@ test('sign-up options ask for a discoverable passkey with a new random handle ea
 
     expect($first['authenticatorSelection']['residentKey'])->toBe('required')
         ->and($first['authenticatorSelection']['userVerification'])->toBe('required')
-        ->and($first['user']['name'])->toStartWith(config('app.name'))
+        ->and($first['user']['name'])->toMatch('/^\p{L}+ \d{4}$/u')
+        ->and($first['user']['displayName'])->toBe($first['user']['name'])
         ->and($first['user']['id'])->not->toBe($second['user']['id'])
         ->and($first['excludeCredentials'] ?? [])->toBe([]);
     $this->assertNotNull(session('passkey.registration_options'));
@@ -69,6 +70,7 @@ test('signing up with a passkey creates a subscribed member without phone or pas
 
     expect($user->phone)->toBeNull()
         ->and($user->password)->toBeNull()
+        ->and($user->name)->toBe('Coihue 4821')
         ->and($user->passkeys()->pluck('name')->all())->toBe(['iPhone'])
         ->and(Subscriber::forUser($user)->isActive())->toBeTrue();
 });
@@ -96,11 +98,22 @@ test('saving the passkey of a new member needs the options from the same session
     expect(User::count())->toBe(0);
 });
 
-test('a member without phone can use the app and is shown by id', function () {
+test('every member gets a unique anonymous alias', function () {
+    $users = User::factory()->count(20)->create();
+
+    expect($users->pluck('name')->unique())->toHaveCount(20)
+        ->each->toMatch('/^\p{L}+ \d{4}$/u');
+});
+
+test('the alias is only shown in the profile, read-only', function () {
     $user = User::factory()->passkeyOnly()->create();
 
-    $this->actingAs($user)->get('/')->assertOk()->assertSee("Cuenta #{$user->id}");
+    $this->actingAs($user)->get('/')->assertOk()->assertSee('Mi cuenta')->assertDontSee($user->name);
+    $this->actingAs($user)->patch('/profile', ['name' => 'Otro nombre']);
+    expect($user->refresh()->name)->not->toBe('Otro nombre');
+
     $this->actingAs($user)->get('/profile')->assertOk()
+        ->assertSee($user->name)
         ->assertSee('Entrar con huella')
         ->assertSee('Es tu única forma de entrar')
         ->assertDontSee('Current Password');
@@ -184,10 +197,11 @@ test('a member without password confirms with the passkey to delete the account'
         ->and(Passkey::count())->toBe(0);
 });
 
-test('member commands find members without phone by id', function () {
+test('member commands find anonymous members by alias or id', function () {
     $user = User::factory()->passkeyOnly()->create();
 
-    $this->artisan('subscriptions:extend', ['member' => (string) $user->id])
-        ->expectsOutputToContain("Cuenta #{$user->id}")
+    $this->artisan('subscriptions:extend', ['member' => $user->name])
+        ->expectsOutputToContain("{$user->name} (#{$user->id})")
         ->assertSuccessful();
+    $this->artisan('subscriptions:extend', ['member' => (string) $user->id])->assertSuccessful();
 });

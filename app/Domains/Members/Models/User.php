@@ -2,6 +2,7 @@
 
 namespace App\Domains\Members\Models;
 
+use App\Domains\Members\Support\MemberAlias;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,7 +13,8 @@ use Laravel\Passkeys\PasskeyAuthenticatable;
 
 /**
  * A member signs in with a passkey (huella), with phone and password, or both.
- * Members who signed up with a passkey have neither phone nor password.
+ * Members who signed up with a passkey have neither phone nor password: they're anonymous,
+ * identified by a generated alias in `name` (MemberAlias), shown only in the profile.
  */
 // Outside App\Models Laravel can't guess the factory name.
 #[UseFactory(UserFactory::class)]
@@ -27,6 +29,7 @@ class User extends Authenticatable implements PasskeyUser
      * @var list<string>
      */
     protected $fillable = [
+        'name',
         'phone',
         'password',
     ];
@@ -41,13 +44,18 @@ class User extends Authenticatable implements PasskeyUser
         'remember_token',
     ];
 
-    /**
-     * Finds a member by phone, as registered, or by id (members with a passkey may have no phone).
-     */
-    public static function findByPhoneOrId(string $phoneOrId): ?self
+    protected static function booted(): void
     {
-        return self::where('phone', $phoneOrId)->first()
-            ?? (ctype_digit($phoneOrId) ? self::find((int) $phoneOrId) : null);
+        static::creating(fn (User $user) => $user->name ??= MemberAlias::generate());
+    }
+
+    /**
+     * Finds a member by phone (as registered), alias or id: anonymous members have no phone.
+     */
+    public static function findByReference(string $reference): ?self
+    {
+        return self::where('phone', $reference)->orWhere('name', $reference)->first()
+            ?? (ctype_digit($reference) ? self::find((int) $reference) : null);
     }
 
     public function isAdmin(): bool
@@ -74,24 +82,24 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
-     * How the member is shown in the app and in commands: the phone, or "Cuenta #id" without one.
+     * How commands refer to the member: alias, id and phone if there is one. Not for the app's UI.
      */
-    public function displayName(): string
+    public function reference(): string
     {
-        return $this->phone ?? "Cuenta #{$this->id}";
+        return trim("{$this->name} (#{$this->id}) {$this->phone}");
     }
 
     /**
-     * Shown by the authenticator (keychain, password manager) for the passkeys added from the profile.
+     * Shown by the authenticator (keychain, password manager); the system shows the site apart.
      */
     public function getPasskeyDisplayName(): string
     {
-        return config('app.name').' – '.$this->displayName();
+        return $this->name;
     }
 
     public function getPasskeyUsername(): string
     {
-        return $this->displayName();
+        return $this->name;
     }
 
     /**

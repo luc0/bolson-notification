@@ -1,6 +1,6 @@
 <x-guest-layout>
     <div x-data="passkeySignUp(@js(route('register.passkey.options')), @js(route('register.passkey')))">
-        <x-passkey-button hint="Vas a usar tu huella (o la cara o el PIN del celu) para entrar. No te pedimos el celular.">
+        <x-passkey-button hint="Tu cuenta es anónima: no te pedimos celular, mail ni nombre. Entrás con la huella, la cara o el PIN del celu.">
             Crear cuenta con huella
         </x-passkey-button>
 

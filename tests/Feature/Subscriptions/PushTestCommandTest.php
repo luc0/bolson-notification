@@ -29,7 +29,7 @@ it('sends a test push to every browser of the member and reports each one', func
     app()->instance(WebPushChannel::class, new WebPushChannel($webPush, app(ReportHandler::class)));
 
     $this->artisan('push:send-test', ['member' => '2944123456'])
-        ->expectsOutput('Sent to 1 of 2 browsers of 2944123456.')
+        ->expectsOutput("Sent to 1 of 2 browsers of {$user->name} (#{$user->id}) 2944123456.")
         ->expectsOutput('Failed: Gone (expired, removed)')
         ->assertFailed();
 

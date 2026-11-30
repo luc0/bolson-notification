@@ -13,6 +13,13 @@
         </p>
     </header>
 
+    {{-- Anonymous alias (MemberAlias): read-only, only shown here. --}}
+    <div class="mt-6">
+        <p class="text-sm text-gray-600 dark:text-gray-400">Tu cuenta</p>
+        <p class="font-medium text-gray-900 dark:text-gray-100">{{ $user->name }}</p>
+        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">Es un nombre anónimo. Si nos escribís por ayuda, decinos este nombre.</p>
+    </div>
+
     <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6">
         @csrf
         @method('patch')

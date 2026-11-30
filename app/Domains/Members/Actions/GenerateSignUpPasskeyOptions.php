@@ -2,7 +2,6 @@
 
 namespace App\Domains\Members\Actions;
 
-use Illuminate\Support\Carbon;
 use Laravel\Passkeys\Actions\GenerateRegistrationOptions;
 use Laravel\Passkeys\Passkeys;
 use Webauthn\PublicKeyCredentialCreationOptions;
@@ -17,17 +16,17 @@ use Webauthn\PublicKeyCredentialUserEntity;
  */
 class GenerateSignUpPasskeyOptions extends GenerateRegistrationOptions
 {
-    public function forNewMember(): PublicKeyCredentialCreationOptions
+    /**
+     * @param  string  $alias  The alias the member will get (MemberAlias): it names the passkey in the authenticator.
+     */
+    public function forNewMember(string $alias): PublicKeyCredentialCreationOptions
     {
-        // Shown by the authenticator: the date tells apart two accounts on the same device.
-        $accountName = config('app.name').' – cuenta del '.Carbon::now()->format('d/m/Y');
-
         return PublicKeyCredentialCreationOptions::create(
             rp: $this->relyingParty(),
             user: PublicKeyCredentialUserEntity::create(
-                name: $accountName,
+                name: $alias,
                 id: bin2hex(random_bytes(32)),
-                displayName: $accountName,
+                displayName: $alias,
             ),
             challenge: random_bytes(32),
             pubKeyCredParams: $this->supportedAlgorithms(),
