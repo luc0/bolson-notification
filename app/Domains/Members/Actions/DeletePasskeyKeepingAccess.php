@@ -19,7 +19,7 @@ class DeletePasskeyKeepingAccess extends DeletePasskey
         /** @var User $user */
         if (! $user->canDeletePasskeys()) {
             throw ValidationException::withMessages([
-                'passkey' => 'Es tu única forma de entrar: agregá otra huella antes de borrar esta.',
+                'passkey' => 'Es tu única forma de entrar: activá otro dispositivo antes de quitar este.',
             ]);
         }
 

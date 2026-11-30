@@ -84,7 +84,7 @@ class ProfileController extends Controller
             return;
         }
 
-        throw ValidationException::withMessages(['password' => 'Confirmá con tu huella para borrar la cuenta.'])
+        throw ValidationException::withMessages(['password' => 'Confirmá en el celu para borrar la cuenta.'])
             ->errorBag('userDeletion');
     }
 }

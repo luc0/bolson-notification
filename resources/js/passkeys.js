@@ -1,6 +1,7 @@
 // Passkeys (huella) with @laravel/passkeys: sign in, sign up without phone, add one from the profile,
 // and confirm with the passkey before deleting an account that has no password.
-// The system prompt says "passkey"; the UI says "huella" because that's what people know.
+// The UI says "con un toque" for the action and "llave de acceso" for the passkey, the name iOS and Android
+// use in Spanish (so it matches the system prompt). Never "huella": it sounds like we take it, and it never leaves the phone.
 import {
     NotSupportedError,
     Passkeys,
@@ -31,10 +32,10 @@ function errorMessage(error) {
         return 'Se canceló o se venció el tiempo. Probá de nuevo.';
     }
     if (error instanceof NotSupportedError) {
-        return 'Este navegador no permite entrar con huella. Usá celular y clave.';
+        return 'Este navegador no permite entrar con un toque. Usá celular y clave.';
     }
     if (error instanceof PasskeyExistsError) {
-        return 'Este dispositivo ya tiene una huella para esta cuenta.';
+        return 'Este dispositivo ya está activado para esta cuenta.';
     }
     if (error instanceof ServerError && error.status === 419) {
         return 'La página se venció. Recargala y probá de nuevo.';
@@ -50,7 +51,7 @@ function errorMessage(error) {
         return 'No hay conexión. Revisá internet y probá de nuevo.';
     }
 
-    return 'No se pudo usar la huella. Probá de nuevo.';
+    return 'No se pudo confirmar en el celu. Probá de nuevo.';
 }
 
 // Shared state of every passkey button: support, loading and the error to show.

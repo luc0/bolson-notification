@@ -3,8 +3,10 @@
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
     <div x-data="passkeyLogin">
-        <x-passkey-button hint="Entrás con la huella, la cara o el PIN del celu. Es anónimo: no hace falta escribir nada.">
-            Entrar con huella
+        <x-passkey-button
+            hint="Usás el mismo desbloqueo del celu (huella, cara o PIN). Tu huella no sale del celu: nosotros no la vemos."
+            note="El celu te va a mostrar tu llave de acceso: tocá Continuar.">
+            Entrar con un toque
         </x-passkey-button>
 
         <div x-show="supported" class="my-6 flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400">

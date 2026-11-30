@@ -39,9 +39,9 @@ function signUpWithPasskey(): User
     return app(RegisterMemberWithPasskey::class)->handle('Coihue 4821', 'iPhone', Mockery::mock(PublicKeyCredential::class), $options);
 }
 
-test('login and register pages offer the huella first', function () {
-    $this->get('/login')->assertOk()->assertSeeInOrder(['Entrar con huella', 'o con celular y clave', 'phone']);
-    $this->get('/register')->assertOk()->assertSeeInOrder(['Crear cuenta con huella', 'Tu cuenta es anónima', 'phone']);
+test('login and register pages offer signing in with a touch first', function () {
+    $this->get('/login')->assertOk()->assertSeeInOrder(['Entrar con un toque', 'Tu huella no sale del celu', 'llave de acceso', 'o con celular y clave', 'phone']);
+    $this->get('/register')->assertOk()->assertSeeInOrder(['Crear cuenta con un toque', 'no te pedimos ningún dato personal', 'llave de acceso', 'phone']);
 });
 
 test('sign-up options ask for a discoverable passkey with a new random handle each time', function () {
@@ -114,7 +114,7 @@ test('the alias is only shown in the profile, read-only', function () {
 
     $this->actingAs($user)->get('/profile')->assertOk()
         ->assertSee($user->name)
-        ->assertSee('Entrar con huella')
+        ->assertSee('Entrar con un toque')
         ->assertSee('Es tu única forma de entrar')
         ->assertDontSee('Current Password');
 });

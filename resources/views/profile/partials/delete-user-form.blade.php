@@ -54,7 +54,7 @@
             @else
                 {{-- Without a password: confirm with the passkey, then the form is submitted. --}}
                 <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                    Se borra todo y no se puede recuperar. Confirmá con tu huella para borrar la cuenta.
+                    Se borra todo y no se puede recuperar. Confirmá en el celu para borrar la cuenta.
                 </p>
 
                 <x-input-error :messages="$errors->userDeletion->get('password')" class="mt-2" />
@@ -65,7 +65,7 @@
                     </x-secondary-button>
 
                     <x-danger-button type="button" class="ms-3" x-on:click="run()" x-bind:disabled="loading">
-                        Confirmar con huella y borrar
+                        Confirmar y borrar
                     </x-danger-button>
 
                     <p x-show="error" x-text="error" class="ms-3 self-center text-sm text-red-600 dark:text-red-400"></p>
