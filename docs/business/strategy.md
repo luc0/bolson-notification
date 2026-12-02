@@ -20,7 +20,7 @@ Por eso lo que se cobra es la **velocidad** (avisos al instante y ver lo último
 | Avisos por Telegram y/o push | No | Sí |
 | Terrenos | No (por ahora solo admin) | No (por ahora solo admin) |
 
-- **Registrarse** = tener cuenta: con huella (anónima: sin celular, mail ni nombre, solo un alias generado tipo "Coihue 4821" que se ve en el perfil; la opción principal desde 2026-11-30) o con celular + clave. Te deja usar la app gratis, con retraso. No pedimos el celular porque la gente no lo quiere dar y no hace falta (Telegram se vincula sin celular); el costo es que se pueden crear cuentas gratis sin límite y que, sin celular, no hay cómo recuperar la cuenta todavía.
+- **Registrarse** = tener cuenta: con huella (anónima: sin celular, mail ni nombre, solo un alias generado tipo "Coihue 4821" que se ve en el perfil; la opción principal desde 2026-11-30) o con celular + clave. También por invitación (desde 2026-12-01): `members:invite` da un link de un solo uso para sumar gente a mano sin pedirle el celular; elige huella, o el alias como usuario y su propia clave. Te deja usar la app gratis, con retraso. No pedimos el celular porque la gente no lo quiere dar y no hace falta (Telegram se vincula sin celular); el costo es que se pueden crear cuentas gratis sin límite y que, sin celular, no hay cómo recuperar la cuenta todavía.
 - **Suscribirse** = tener una suscripción vigente (fecha de vencimiento a futuro). Te da los avisos y ver lo último.
 - Al vencer la suscripción no se borra nada: el usuario vuelve a ser "registrado" (deja de recibir avisos y vuelve a ver con retraso).
 

@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Anonymous alias of a member ("Coihue 4821"): a plant or bird of the Comarca and 4 digits.
  * It names the passkey in the authenticator (keychain, password manager) and identifies the
- * account for support; it's not personal data. Only the profile shows it, read-only.
+ * account for support; it's not personal data. Only the profile shows it, read-only (and the invite page,
+ * where it's the username to sign in with a password).
  */
 class MemberAlias
 {

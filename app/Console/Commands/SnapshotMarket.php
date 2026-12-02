@@ -43,7 +43,7 @@ class SnapshotMarket extends Command
     }
 
     /**
-     * Runs weekly: the current month (partial, it grows every week) and the last one (so it ends up complete).
+     * Runs daily: the current month (partial, it grows every day) and the last one (so it ends up complete).
      *
      * @return CarbonImmutable[]
      */

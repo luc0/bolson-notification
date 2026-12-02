@@ -8,7 +8,7 @@
             @if ($user->hasPassword())
                 {{ __('Ensure your account is using a long, random password to stay secure.') }}
             @else
-                Entrás con un toque, así que no tenés clave. Si querés, creá una para entrar también con celular y clave (cargá el celular arriba).
+                Entrás con un toque, así que no tenés clave. Si querés, creá una para entrar también con el nombre de tu cuenta (arriba) como usuario y esa clave.
             @endif
         </p>
     </header>

@@ -8,23 +8,41 @@ test('login screen can be rendered', function () {
     $response->assertStatus(200);
 });
 
-test('users can authenticate using the login screen', function () {
+test('users can authenticate with their phone', function () {
     $user = User::factory()->create();
 
     $response = $this->post('/login', [
-        'phone' => $user->phone,
+        'login' => $user->phone,
         'password' => 'password',
     ]);
 
-    $this->assertAuthenticated();
+    $this->assertAuthenticatedAs($user);
     $response->assertRedirect(route('rentals.index', absolute: false));
+});
+
+test('users can authenticate with their alias', function () {
+    $user = User::factory()->create(['phone' => null]);
+
+    $this->post('/login', ['login' => " {$user->name} ", 'password' => 'password'])
+        ->assertRedirect(route('rentals.index', absolute: false));
+
+    $this->assertAuthenticatedAs($user);
+});
+
+test('a passkey-only member can not authenticate with the alias and no password', function () {
+    $user = User::factory()->passkeyOnly()->create();
+
+    $this->post('/login', ['login' => $user->name, 'password' => 'password'])
+        ->assertSessionHasErrors('login');
+
+    $this->assertGuest();
 });
 
 test('users can not authenticate with invalid password', function () {
     $user = User::factory()->create();
 
     $this->post('/login', [
-        'phone' => $user->phone,
+        'login' => $user->phone,
         'password' => 'wrong-password',
     ]);
 

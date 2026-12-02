@@ -12,9 +12,9 @@ use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\PasskeyAuthenticatable;
 
 /**
- * A member signs in with a passkey (huella), with phone and password, or both.
- * Members who signed up with a passkey have neither phone nor password: they're anonymous,
- * identified by a generated alias in `name` (MemberAlias), shown only in the profile.
+ * A member signs in with a passkey (huella), with a password, or both. The password goes with the phone
+ * or with the alias, a generated name in `name` (MemberAlias) every member has. Members who signed up
+ * with a passkey or an invite have no phone: they're anonymous.
  */
 // Outside App\Models Laravel can't guess the factory name.
 #[UseFactory(UserFactory::class)]
@@ -68,17 +68,12 @@ class User extends Authenticatable implements PasskeyUser
         return $this->password !== null;
     }
 
-    public function canSignInWithPassword(): bool
-    {
-        return $this->phone !== null && $this->hasPassword();
-    }
-
     /**
-     * Without phone and password, the last passkey is the only way in: deleting it would lose the account.
+     * Without a password, the last passkey is the only way in: deleting it would lose the account.
      */
     public function canDeletePasskeys(): bool
     {
-        return $this->canSignInWithPassword() || $this->passkeys()->count() > 1;
+        return $this->hasPassword() || $this->passkeys()->count() > 1;
     }
 
     /**

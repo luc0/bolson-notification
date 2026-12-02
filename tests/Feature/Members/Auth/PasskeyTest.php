@@ -40,7 +40,7 @@ function signUpWithPasskey(): User
 }
 
 test('login and register pages offer signing in with a touch first', function () {
-    $this->get('/login')->assertOk()->assertSeeInOrder(['Entrar con un toque', 'Tu huella no sale del celu', 'llave de acceso', 'o con celular y clave', 'phone']);
+    $this->get('/login')->assertOk()->assertSeeInOrder(['Entrar con un toque', 'Tu huella no sale del celu', 'llave de acceso', 'o con usuario y clave', 'Usuario o celular']);
     $this->get('/register')->assertOk()->assertSeeInOrder(['Crear cuenta con un toque', 'no te pedimos ningún dato personal', 'llave de acceso', 'phone']);
 });
 
@@ -122,18 +122,20 @@ test('the alias is only shown in the profile, read-only', function () {
 test('a member without password cannot sign in with phone and password', function () {
     $user = User::factory()->create(['password' => null]);
 
-    $this->post('/login', ['phone' => $user->phone, 'password' => ''])->assertSessionHasErrors();
+    $this->post('/login', ['login' => $user->phone, 'password' => ''])->assertSessionHasErrors();
     $this->assertGuest();
 });
 
-test('the phone is optional for members with a passkey', function () {
+test('the phone is optional: the alias is also a username', function () {
     $withPasskey = User::factory()->withPasskey()->create();
-    $withoutPasskey = User::factory()->create();
+    $withPassword = User::factory()->create();
 
     $this->actingAs($withPasskey)->patch('/profile', ['phone' => ''])->assertSessionHasNoErrors();
-    $this->actingAs($withoutPasskey)->patch('/profile', ['phone' => ''])->assertSessionHasErrors('phone');
+    $this->actingAs($withPassword)->patch('/profile', ['phone' => ''])->assertSessionHasNoErrors();
 
-    expect($withPasskey->refresh()->phone)->toBeNull();
+    expect($withPasskey->refresh()->phone)->toBeNull()
+        ->and($withPassword->refresh()->phone)->toBeNull();
+    $this->actingAs($withPassword)->get('/profile')->assertSee('También es tu usuario para entrar con clave');
 });
 
 test('a member without password sets the first one without the current one', function () {
@@ -158,7 +160,8 @@ test('the only way in cannot be deleted', function () {
 });
 
 test('a passkey can be deleted when there is another way in', function () {
-    $withPassword = User::factory()->withPasskey()->create();
+    // With a password the alias is the username, phone or not.
+    $withPassword = User::factory()->withPasskey()->create(['phone' => null]);
     $withTwoPasskeys = User::factory()->passkeyOnly()->withPasskey('Mac')->create();
 
     $this->actingAs($withPassword)->from('/profile')

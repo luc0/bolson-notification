@@ -25,7 +25,7 @@ class ConfirmablePasswordController extends Controller
     public function store(Request $request): RedirectResponse
     {
         if (! Auth::guard('web')->validate([
-            'phone' => $request->user()->phone,
+            'id' => $request->user()->id,
             'password' => $request->password,
         ])) {
             throw ValidationException::withMessages([

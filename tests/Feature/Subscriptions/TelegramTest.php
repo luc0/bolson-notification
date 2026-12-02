@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Members\Models\MemberInvite;
 use App\Domains\Members\Models\User;
 use App\Domains\Subscriptions\Models\Subscriber;
 use App\Domains\Subscriptions\Services\NewRentalsNotifier;
@@ -241,4 +242,30 @@ it('answers when the number is missing, already registered or invalid', function
         ->and($texts[1])->toContain('ya está registrado')
         ->and($texts[2])->toContain('no es válido')
         ->and(User::count())->toBe(2);
+});
+
+it('answers an admin\'s /invitar with a single-use invite link', function () {
+    config(['members.invite_days' => 7]);
+    adminWithTelegram();
+
+    postTelegramWebhook(telegramUpdate('/invitar', chatId: 999))->assertOk();
+
+    $invite = MemberInvite::sole();
+    $text = Http::recorded()->sole()[0]['text'];
+    preg_match('#/invitacion/(\S+)#', $text, $match);
+    expect($text)->toContain("Invitación para {$invite->alias}")
+        ->toContain('vence el '.now()->addDays(7)->format('d/m/Y'))
+        ->and(MemberInvite::findUsable($match[1])?->is($invite))->toBeTrue()
+        ->and(User::count())->toBe(1);
+});
+
+it('ignores /invitar from chats that are not an admin', function () {
+    adminWithTelegram();
+    Subscriber::forUser(User::factory()->create())->linkTelegramChat('111');
+
+    postTelegramWebhook(telegramUpdate('/invitar', chatId: 111))->assertOk();
+    postTelegramWebhook(telegramUpdate('/invitar', chatId: 222))->assertOk();
+
+    expect(MemberInvite::count())->toBe(0);
+    Http::assertNothingSent();
 });

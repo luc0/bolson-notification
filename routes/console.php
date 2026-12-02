@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command(SendExpiryReminders::class)->dailyAt('10:00');
 
 // Price stats of the last month and the current one (Análisis section), so charts don't wait for the month to end.
-// Tuesdays, after the Monday lands / houses scrapes.
-Schedule::command(SnapshotMarket::class)->weeklyOn(2, '04:00');
+// Every night, after the 17:00 rentals scrape (and the Monday lands / houses ones): charts are at most a day behind.
+Schedule::command(SnapshotMarket::class)->dailyAt('04:00');
 
 $analyzeRentals = Schedule::command(AnalyzeRentals::class);
 $analyzeLands = Schedule::command(AnalyzeLands::class);

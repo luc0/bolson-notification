@@ -75,7 +75,7 @@ it('stores last month stats of rentals in pesos and dollars, converting each lis
         ->and(marketStat('residential_rentals', 'ARS', period: '2026-11-01'))->listings_count->toBe(1)->median->toBe(900000.0);
 });
 
-it('runs weekly, recalculating the current month as it grows', function () {
+it('runs daily, recalculating the current month as it grows', function () {
     marketRental(500000, 'ARS', ['created_at' => '2026-11-05']);
     $this->artisan('market:snapshot')->assertSuccessful();
 
@@ -87,7 +87,7 @@ it('runs weekly, recalculating the current month as it grows', function () {
 
     $event = collect(app(Illuminate\Console\Scheduling\Schedule::class)->events())
         ->first(fn ($event) => str_contains($event->command, 'market:snapshot'));
-    expect($event->expression)->toBe('0 4 * * 2');
+    expect($event->expression)->toBe('0 4 * * *');
 });
 
 it('keeps residential and commercial rentals in different series', function () {

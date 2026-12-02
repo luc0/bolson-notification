@@ -62,6 +62,7 @@ Las que usa la app además de las estándar de Laravel (`APP_*`, `DB_*`, `SESSIO
 | `EXPIRY_REMINDER_DAYS_BEFORE` | `3` o sin definir | Cuántos días antes de vencer se avisa (Telegram / push). |
 | `EXPIRY_REMINDER_ACTIVE_WITHIN_DAYS` | `5` o sin definir | Solo se avisa a quien abrió la app en los últimos N días. |
 | `MEMBER_INITIAL_PASSWORD` | `12345` o sin definir | Clave de los usuarios que registra un admin desde el bot de Telegram (`/registrar <celular>`). |
+| `MEMBER_INVITE_DAYS` | `7` o sin definir | Días que dura un link de `members:invite` antes de vencer. |
 | `LOG_VIEWER_PHONES` | tu teléfono, ej. `+5492944xxxxxx` | Teléfonos (separados por coma) que pueden entrar a `/logs`. Vacío: nadie. |
 | `LOG_CHANNEL` / `LOG_STACK` | `stack` / `daily` | Recomendado: un archivo por día, para que el log no crezca sin límite. |
 
@@ -98,7 +99,7 @@ En Forge → Scheduler, un cron cada minuto:
 php /home/forge/<sitio>/artisan schedule:run
 ```
 
-Corre `rentals:analyze` los días hábiles a las 17:00, `lands:analyze` (terrenos, sin notificaciones) una vez por semana, los lunes a las 18:00, `houses:analyze` (casas en venta, sin notificaciones) los lunes a las 18:30, `subscriptions:remind-expiring` (aviso de vencimiento de la suscripción) todos los días a las 10:00 y `market:snapshot` (precios del mes pasado y del mes en curso, sección Análisis) los martes a las 04:00 (`routes/console.php`). Para ver qué está programado:
+Corre `rentals:analyze` los días hábiles a las 17:00, `lands:analyze` (terrenos, sin notificaciones) una vez por semana, los lunes a las 18:00, `houses:analyze` (casas en venta, sin notificaciones) los lunes a las 18:30, `subscriptions:remind-expiring` (aviso de vencimiento de la suscripción) todos los días a las 10:00 y `market:snapshot` (precios del mes pasado y del mes en curso, sección Análisis) todos los días a las 04:00 (`routes/console.php`). Para ver qué está programado:
 
 ```bash
 php artisan schedule:list
@@ -133,7 +134,7 @@ php artisan market:snapshot --backfill
 
 Si ya se había corrido antes de los rangos de superficie o del precio por m² cubierto de las casas, volver a correr `--backfill`: reemplaza todos los meses (lo mismo si se cambian los cortes en `config/market.php` `size_ranges`).
 
-Después, `php artisan schedule:list` tiene que mostrar `market:snapshot` los martes a las 04:00.
+Después, `php artisan schedule:list` tiene que mostrar `market:snapshot` todos los días a las 04:00.
 
 ### Historial de precios e id de la inmobiliaria
 
@@ -163,6 +164,15 @@ Verificar desde un celular, en el dominio de prod:
 - Perfil de una cuenta con celular → "Agregar huella en este dispositivo" → aparece en la lista; cerrar sesión y entrar con huella.
 - `php artisan subscriptions:extend "<alias>"` encuentra la cuenta sin celular (también por id).
 
+### Invitaciones (`members:invite`)
+
+Migración nueva (`2026_12_01_000000`): tabla `member_invites`, vacía. Variable opcional `MEMBER_INVITE_DAYS` (7 por defecto). El login ahora pide "Usuario o celular" (campo `login`): los usuarios de celular entran igual.
+
+Verificar:
+- `php artisan members:invite` → imprime el alias y el link. Abrirlo en un celu → "Crear cuenta con un toque" → entra al listado.
+- Otro link → "o con usuario y clave" → elegir clave → entra. Cerrar sesión y entrar en `/login` con el alias y la clave.
+- Volver a abrir un link usado → "Esta invitación ya no sirve".
+
 ## 7. Verificación después de cada deploy
 
 - [ ] La home carga con HTTPS y se puede loguear.
@@ -181,7 +191,7 @@ Verificar desde un celular, en el dominio de prod:
 | Avisos que aparecen y desaparecen | La IA a veces saltea algunos avisos de un listado largo: quedan inactivos hasta la corrida siguiente. | Pendiente en `docs/todo.md`: desactivar recién tras N corridas. |
 | Fallas por sitio | Si la IA o la importación falla, no se guarda el snapshot y el sitio se reintenta en la próxima corrida. | Nada; revisar el log si se repite. |
 | VAPID | Cambiar las claves invalida todas las suscripciones. | No regenerarlas. |
-| Huellas (passkeys) | Atadas al dominio de `APP_URL`. Una cuenta solo con huella que pierde el celular (o cambia sin sincronizar el llavero) no puede entrar: todavía no hay recuperación. | Cambiar de dominio una sola vez (sección 11). Para ayudar a alguien: que cree una cuenta nueva, te pase el alias del perfil y renovarla con `subscriptions:extend "<alias>"`. |
+| Huellas (passkeys) | Atadas al dominio de `APP_URL`. Una cuenta solo con huella que pierde el celular (o cambia sin sincronizar el llavero) no puede entrar: todavía no hay recuperación. | Cambiar de dominio una sola vez (sección 11). Para ayudar a alguien: mandarle una invitación (`members:invite`) y renovar la cuenta nueva con `subscriptions:extend "<alias>"` (el alias lo imprime el comando). |
 | Cotización del dólar | `market:snapshot` la baja de api.argentinadatos.com (pública, sin clave). Si no responde, usa las cotizaciones guardadas: el mes sin cotización queda sin los avisos en otra moneda. | Volver a correr `php artisan market:snapshot --month=YYYY-MM` cuando la API vuelva. |
 | Suscripciones | Vencen (`subscribers.expires_at`): sin suscripción activa no hay avisos y el listado se ve con retraso. La renovación es manual. | Renovar: `php artisan subscriptions:extend <teléfono>` (suma `SUBSCRIPTION_DURATION_DAYS`, o `--days=N`). |
 

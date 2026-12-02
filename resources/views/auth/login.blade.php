@@ -11,7 +11,7 @@
 
         <div x-show="supported" class="my-6 flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400">
             <span class="h-px flex-1 bg-gray-200 dark:bg-gray-700"></span>
-            o con celular y clave
+            o con usuario y clave
             <span class="h-px flex-1 bg-gray-200 dark:bg-gray-700"></span>
         </div>
     </div>
@@ -19,11 +19,11 @@
     <form method="POST" action="{{ route('login') }}">
         @csrf
 
-        <!-- Phone Number -->
+        <!-- Username: the alias ("Coihue 4821") or the phone (LoginRequest) -->
         <div>
-            <x-input-label for="phone" :value="__('Número de teléfono')" />
-            <x-text-input id="phone" class="block mt-1 w-full" type="tel" name="phone" :value="old('phone')" required autocomplete="tel" placeholder="+54911xxxxxxx" />
-            <x-input-error :messages="$errors->get('phone')" class="mt-2" />
+            <x-input-label for="login" value="Usuario o celular" />
+            <x-text-input id="login" class="block mt-1 w-full" type="text" name="login" :value="old('login')" required autocomplete="username" placeholder="Coihue 4821 o +54911xxxxxxx" />
+            <x-input-error :messages="$errors->get('login')" class="mt-2" />
         </div>
 
         <!-- Password -->

@@ -5,11 +5,7 @@
         </h2>
 
         <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            @if ($user->hasPasskeysEnabled())
-                Opcional: con celular y clave también podés entrar desde un dispositivo que no activaste.
-            @else
-                {{ __('Actualizá el teléfono de tu cuenta.') }}
-            @endif
+            Opcional: si cargás tu celular, también podés entrar con él y tu clave.
         </p>
     </header>
 
@@ -17,7 +13,12 @@
     <div class="mt-6">
         <p class="text-sm text-gray-600 dark:text-gray-400">Tu cuenta</p>
         <p class="font-medium text-gray-900 dark:text-gray-100">{{ $user->name }}</p>
-        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">Es un nombre generado al azar, no tiene datos tuyos. Si nos escribís por ayuda, decinos este nombre.</p>
+        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+            Es un nombre generado al azar, no tiene datos tuyos. Si nos escribís por ayuda, decinos este nombre.
+            @if ($user->hasPassword())
+                También es tu usuario para entrar con clave.
+            @endif
+        </p>
     </div>
 
     <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6">
@@ -26,7 +27,7 @@
 
         <div>
             <x-input-label for="phone" :value="__('Teléfono')" />
-            <x-text-input id="phone" name="phone" type="tel" class="mt-1 block w-full" :value="old('phone', $user->phone)" :required="! $user->hasPasskeysEnabled()" autocomplete="tel" placeholder="+54911xxxxxxx" />
+            <x-text-input id="phone" name="phone" type="tel" class="mt-1 block w-full" :value="old('phone', $user->phone)" autocomplete="tel" placeholder="+54911xxxxxxx" />
             <x-input-error class="mt-2" :messages="$errors->get('phone')" />
         </div>
 

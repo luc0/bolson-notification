@@ -32,7 +32,7 @@ function errorMessage(error) {
         return 'Se canceló o se venció el tiempo. Probá de nuevo.';
     }
     if (error instanceof NotSupportedError) {
-        return 'Este navegador no permite entrar con un toque. Usá celular y clave.';
+        return 'Este navegador no permite entrar con un toque: usá la opción con clave.';
     }
     if (error instanceof PasskeyExistsError) {
         return 'Este dispositivo ya está activado para esta cuenta.';

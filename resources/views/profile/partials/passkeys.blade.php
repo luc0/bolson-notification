@@ -38,7 +38,7 @@
 
     @unless ($canDeletePasskeys)
         <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
-            Es tu única forma de entrar: para quitarlo, activá antes otro dispositivo o cargá celular y clave.
+            Es tu única forma de entrar: para quitarlo, activá antes otro dispositivo o creá una clave.
         </p>
     @endunless
 

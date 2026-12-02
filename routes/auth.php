@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\MemberInviteController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasskeyRegisteredUserController;
 use App\Http\Controllers\Auth\PasswordController;
@@ -26,6 +27,22 @@ Route::middleware('guest')->group(function () {
     Route::post('register/passkey', [PasskeyRegisteredUserController::class, 'store'])
         ->middleware('throttle:6,1')
         ->name('register.passkey');
+
+    // Sign up from an admin's invite (members:invite): with a passkey or with the alias and a password.
+    Route::get('invitacion/{token}', [MemberInviteController::class, 'show'])
+        ->name('invites.show');
+
+    Route::post('invitacion/{token}', [MemberInviteController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('invites.store');
+
+    Route::get('invitacion/{token}/passkey/options', [MemberInviteController::class, 'passkeyOptions'])
+        ->middleware('throttle:6,1')
+        ->name('invites.passkey.options');
+
+    Route::post('invitacion/{token}/passkey', [MemberInviteController::class, 'passkeyStore'])
+        ->middleware('throttle:6,1')
+        ->name('invites.passkey');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');

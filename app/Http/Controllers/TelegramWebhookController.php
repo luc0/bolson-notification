@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domains\Members\Actions\RegisterMember;
+use App\Domains\Members\Models\MemberInvite;
 use App\Domains\Subscriptions\Models\Subscriber;
 use App\Integrations\Telegram\TelegramClient;
 use Illuminate\Http\Request;
@@ -13,7 +14,8 @@ use Symfony\Component\HttpFoundation\Response as HttpStatus;
 /**
  * Telegram calls this for every message the bot receives (registered with `telegram:set-webhook`).
  * - "/start <code>" comes from the "Conectar Telegram" link of the profile and links the chat to that subscriber.
- * - "/registrar <phone>" (admins only, from their linked chat) registers and subscribes a member.
+ * - "/invitar" (admins only, from their linked chat) answers with a single-use invite link (ADR-007), like members:invite.
+ * - "/registrar <phone>" (admins only, from their linked chat) registers and subscribes a member with the shared initial password.
  * Always answers 200 (except for a wrong secret): otherwise Telegram keeps retrying the same update.
  */
 class TelegramWebhookController extends Controller
@@ -34,6 +36,7 @@ class TelegramWebhookController extends Controller
 
         match ($command) {
             '/start' => $this->linkChat($telegram, (string) $chatId, $argument),
+            '/invitar' => $this->inviteMember($telegram, (string) $chatId),
             '/registrar' => $this->registerMember($telegram, $registerMember, (string) $chatId, $argument),
             default => null,
         };
@@ -55,12 +58,31 @@ class TelegramWebhookController extends Controller
     }
 
     /**
-     * Only from the chat an admin linked from their profile; any other chat is ignored without an answer.
+     * Admin commands only work from the chat an admin linked from their profile;
+     * any other chat is ignored without an answer.
      */
+    private function isAdminChat(string $chatId): bool
+    {
+        return Subscriber::where('telegram_chat_id', $chatId)->first()?->user?->isAdmin() ?? false;
+    }
+
+    /**
+     * The link goes as plain text, so the admin can copy it or forward the message by WhatsApp.
+     */
+    private function inviteMember(TelegramClient $telegram, string $chatId): void
+    {
+        if (! $this->isAdminChat($chatId)) {
+            return;
+        }
+
+        [$invite, $token] = MemberInvite::issue();
+
+        $telegram->sendMessage($chatId, "✅ Invitación para {$invite->alias} (un solo uso, vence el {$invite->expires_at->format('d/m/Y H:i')}):\n".route('invites.show', $token));
+    }
+
     private function registerMember(TelegramClient $telegram, RegisterMember $registerMember, string $chatId, string $phone): void
     {
-        $isAdminChat = Subscriber::where('telegram_chat_id', $chatId)->first()?->user?->isAdmin() ?? false;
-        if (! $isAdminChat) {
+        if (! $this->isAdminChat($chatId)) {
             return;
         }
 
