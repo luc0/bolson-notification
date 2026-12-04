@@ -194,9 +194,25 @@ class Rental extends Model
         return $this->rented_at !== null;
     }
 
+    /**
+     * Whether its city is shown in the listings (see scopeListed()); unknown city is shown.
+     */
+    public function isListed(): bool
+    {
+        return $this->city?->isListed() ?? true;
+    }
+
     public function isAvailable(): bool
     {
         return $this->active && ! $this->isRented();
+    }
+
+    /**
+     * Leaves out the cities hidden from the listings (config locations.hidden_cities); unknown city stays.
+     */
+    public function scopeListed($query)
+    {
+        return $query->where(fn ($query) => $query->whereNull('city')->orWhereNotIn('city', City::hiddenValues()));
     }
 
     public function scopeAvailable($query)

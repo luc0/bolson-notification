@@ -153,3 +153,15 @@ it('uses the source default city only when the texts do not name one', function 
     'source filtered by city' => ['el_bolson', City::ElBolson],
     'source that mixes cities' => [null, null],
 ]);
+
+it('stores a rental of a hidden city but does not announce it as new', function () {
+    config(['locations.hidden_cities' => ['bariloche']]);
+
+    $result = app(RentalImporter::class)->import([
+        [...scrapedItem('https://example.com/bariloche'), 'Location' => 'Bariloche, Centro'],
+        scrapedItem('https://example.com/bolson'),
+    ], exampleSource());
+
+    expect(Rental::where('city', 'bariloche')->exists())->toBeTrue()
+        ->and(array_column($result->newItems, 'Link'))->toBe(['https://example.com/bolson']);
+});

@@ -287,3 +287,14 @@ it('counts each listing with the price it was published with, so later changes d
 
     expect(marketStat('residential_rentals', 'ARS'))->listings_count->toBe(2)->median->toBe(550000.0);
 });
+
+it('gives Bariloche its own line but leaves it out of the whole Comarca', function () {
+    marketRental(500000, 'ARS', ['city' => City::ElBolson]);
+    marketRental(900000, 'ARS', ['city' => City::Bariloche]);
+    marketRental(700000);
+
+    $this->artisan('market:snapshot')->assertSuccessful();
+
+    expect(marketStat('residential_rentals', 'ARS')->listings_count)->toBe(2)
+        ->and(marketStat('residential_rentals', 'ARS', 'bariloche')->median)->toBe(900000.0);
+});

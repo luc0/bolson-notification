@@ -96,3 +96,14 @@ it('hides use, price, rooms and gas under "Más filtros", opened when one is not
     expect($this->get('/?rooms[]=1')->getContent())->toMatch('/<details class="more-filters"\s+open\s*>/')
         ->toMatch('/Más filtros\s+\(1\)/');
 });
+
+it('leaves the hidden cities out of the listing and the city filter, but not rentals without a city', function () {
+    config(['locations.hidden_cities' => ['bariloche']]);
+    listedRental('bolson', ['city' => 'el_bolson']);
+    listedRental('bariloche', ['city' => 'bariloche']);
+    listedRental('unknown');
+
+    $this->get('/')->assertSee('Rental bolson')->assertSee('Rental unknown')->assertDontSee('Rental bariloche')
+        ->assertSee('El Bolsón (1)')->assertDontSee('Bariloche (1)');
+    $this->get('/?city[]=bariloche')->assertDontSee('Rental bariloche');
+});

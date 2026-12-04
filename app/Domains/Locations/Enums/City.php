@@ -3,7 +3,9 @@
 namespace App\Domains\Locations\Enums;
 
 /**
- * Cities of the Comarca Andina we show listings for (rentals and lands filter options).
+ * Cities we store listings for: the ones of the Comarca Andina, plus Bariloche (outside the Comarca, being tested).
+ * Cities in config('locations.hidden_cities') are left out of the listings, the filters and the notifications,
+ * but still get their own line in Análisis (Market).
  */
 enum City: string
 {
@@ -12,6 +14,7 @@ enum City: string
     case ElHoyo = 'el_hoyo';
     case Epuyen = 'epuyen';
     case Cholila = 'cholila';
+    case Bariloche = 'bariloche';
 
     /**
      * @return string[]
@@ -19,6 +22,37 @@ enum City: string
     public static function values(): array
     {
         return array_column(self::cases(), 'value');
+    }
+
+    /**
+     * Cities shown in the listings and their filters, in the enum order.
+     *
+     * @return self[]
+     */
+    public static function listed(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $city) => $city->isListed()));
+    }
+
+    /**
+     * @return string[] values of the cities left out of the listings.
+     */
+    public static function hiddenValues(): array
+    {
+        return array_column(array_filter(self::cases(), fn (self $city) => ! $city->isListed()), 'value');
+    }
+
+    public function isListed(): bool
+    {
+        return ! in_array($this->value, config('locations.hidden_cities', []), true);
+    }
+
+    /**
+     * Whether it belongs to the Comarca Andina: only those make up "Toda la Comarca" in Análisis.
+     */
+    public function isInComarca(): bool
+    {
+        return $this !== self::Bariloche;
     }
 
     public function label(): string
@@ -29,6 +63,7 @@ enum City: string
             self::ElHoyo => 'El Hoyo',
             self::Epuyen => 'Epuyén',
             self::Cholila => 'Cholila',
+            self::Bariloche => 'Bariloche',
         };
     }
 
@@ -45,6 +80,9 @@ enum City: string
             self::ElHoyo => ['el hoyo'],
             self::Epuyen => ['epuyen'],
             self::Cholila => ['cholila'],
+            // Comarca listings name it as a reference ("a 120 km de Bariloche", "Depto. Bariloche"): CityResolver
+            // prefers a Comarca city when both are named.
+            self::Bariloche => ['san carlos de bariloche', 'bariloche'],
         };
     }
 
@@ -59,7 +97,7 @@ enum City: string
         return match ($this) {
             self::ElBolson => ['Mallín Ahogado', 'Villa Turismo', 'Los Abedules', 'Las Quintas', 'Arrayanes', 'Barrio Venzano', 'Costanera Sur', 'Buena Vista'],
             self::LagoPuelo => ['Las Golondrinas', 'Entre Ríos'],
-            self::ElHoyo, self::Epuyen, self::Cholila => [],
+            self::ElHoyo, self::Epuyen, self::Cholila, self::Bariloche => [],
         };
     }
 }

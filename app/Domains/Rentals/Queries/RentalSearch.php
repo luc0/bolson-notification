@@ -53,6 +53,7 @@ final readonly class RentalSearch
 
         return Rental::query()
             ->with('priceChanges')
+            ->listed()
             ->tap(fn (Builder $query) => $this->applyAddedBefore($query))
             ->when(! $this->includeInactive, fn (Builder $query) => $query->available())
             ->when(! empty($this->cities), fn (Builder $query) => $query->byCity(self::toEnums($this->cities, City::class)))
@@ -107,7 +108,7 @@ final readonly class RentalSearch
      */
     public function cityOptions(): array
     {
-        return $this->optionsFor('city', City::cases());
+        return $this->optionsFor('city', City::listed());
     }
 
     /**
@@ -166,12 +167,12 @@ final readonly class RentalSearch
             return 0;
         }
 
-        return Rental::available()->where('created_at', '>', $this->addedBefore)->count();
+        return Rental::available()->listed()->where('created_at', '>', $this->addedBefore)->count();
     }
 
     private function availableRentals(): Builder
     {
-        return Rental::available()->tap(fn (Builder $query) => $this->applyAddedBefore($query));
+        return Rental::available()->listed()->tap(fn (Builder $query) => $this->applyAddedBefore($query));
     }
 
     private function applyAddedBefore(Builder $query): void

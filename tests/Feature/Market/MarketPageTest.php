@@ -68,13 +68,13 @@ it('filters by currency, keeping dollar-only series in dollars', function () {
 
 it('starts with every place selected and keeps the chosen places in the currency links', function () {
     $response = $this->get('/analisis')->assertOk();
-    expect($response->viewData('selectedPlaces'))->toBe(['comarca', 'el_bolson', 'lago_puelo', 'el_hoyo', 'epuyen', 'cholila']);
+    expect($response->viewData('selectedPlaces'))->toBe(['comarca', 'el_bolson', 'lago_puelo', 'el_hoyo', 'epuyen', 'cholila', 'bariloche']);
 
     $response = $this->get('/analisis?places=lago_puelo,unknown,comarca')->assertOk();
     expect($response->viewData('selectedPlaces'))->toBe(['comarca', 'lago_puelo'])
         ->and($response->viewData('currencyChips')[1]['url'])->toBe('/analisis?currency=USD&places=comarca%2Clago_puelo');
 
-    expect($this->get('/analisis?places=unknown')->viewData('selectedPlaces'))->toHaveCount(6);
+    expect($this->get('/analisis?places=unknown')->viewData('selectedPlaces'))->toHaveCount(7);
 });
 
 it('has the lines of each size range for houses and lands, with their chips', function () {

@@ -14,6 +14,7 @@ const PLACE_COLORS = {
     el_hoyo: { light: '#1baf7a', dark: '#199e70' },
     epuyen: { light: '#eda100', dark: '#c98500' },
     cholila: { light: '#e87ba4', dark: '#d55181' },
+    bariloche: { light: '#6250d6', dark: '#9085e9' },
 };
 const FALLBACK_COLOR = { light: '#6250d6', dark: '#9085e9' };
 

@@ -115,6 +115,14 @@ class Land extends Model
         return collect([$this->neighborhood, $this->city->label()])->filter()->implode(', ');
     }
 
+    /**
+     * Leaves out the cities hidden from the listings (config locations.hidden_cities); unknown city stays.
+     */
+    public function scopeListed($query)
+    {
+        return $query->where(fn ($query) => $query->whereNull('city')->orWhereNotIn('city', City::hiddenValues()));
+    }
+
     public function scopeAvailable($query)
     {
         return $query->where('active', true);

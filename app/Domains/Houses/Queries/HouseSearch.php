@@ -37,6 +37,7 @@ final readonly class HouseSearch
     {
         $query = House::query()
             ->with('priceChanges')
+            ->listed()
             ->when(! $this->includeInactive, fn (Builder $query) => $query->available())
             ->when(! empty($this->cities), fn (Builder $query) => $query->byCity($this->selectedCities()));
 
@@ -56,11 +57,12 @@ final readonly class HouseSearch
     public static function cityOptions(): array
     {
         $counts = House::available()
+            ->listed()
             ->selectRaw('city, count(*) as total')
             ->groupBy('city')
             ->pluck('total', 'city');
 
-        $options = collect(City::cases())
+        $options = collect(City::listed())
             ->filter(fn (City $city) => $counts->has($city->value))
             ->mapWithKeys(fn (City $city) => [$city->value => "{$city->label()} ({$counts[$city->value]})"]);
 

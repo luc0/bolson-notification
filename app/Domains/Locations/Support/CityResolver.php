@@ -22,6 +22,12 @@ class CityResolver
         $explicitCity = $this->findCity($normalizedTexts);
         $neighborhood = $this->findNeighborhood($normalizedTexts);
 
+        // e.g. "Mallín Ahogado, a 2 horas de Bariloche": a city outside the Comarca is only a reference there.
+        $isReferenceOutsideComarca = $explicitCity?->isInComarca() === false && $neighborhood !== null;
+        if ($isReferenceOutsideComarca) {
+            return $neighborhood;
+        }
+
         // e.g. "Av. Arrayanes, Lago Puelo" is a street there, not the Arrayanes neighborhood of El Bolsón.
         $isNeighborhoodOfAnotherCity = $explicitCity !== null && $neighborhood?->city !== $explicitCity;
         if ($isNeighborhoodOfAnotherCity) {
@@ -32,40 +38,39 @@ class CityResolver
     }
 
     /**
+     * The first city named in the most reliable text. A Comarca city named in any text beats one outside the
+     * Comarca: Comarca listings name Bariloche as a reference ("a 120 km de Bariloche", "Depto. Bariloche").
+     *
      * @param  string[]  $normalizedTexts
      */
     private function findCity(array $normalizedTexts): ?City
     {
-        foreach ($normalizedTexts as $text) {
-            $city = $this->firstCityIn($text);
-            if ($city !== null) {
-                return $city;
-            }
-        }
+        $cities = array_values(array_filter(array_map(fn (string $text) => $this->firstCityIn($text), $normalizedTexts)));
 
-        return null;
+        return collect($cities)->first(fn (City $city) => $city->isInComarca()) ?? $cities[0] ?? null;
     }
 
     /**
-     * When a text names more than one city, the one written first wins.
+     * When a text names more than one city, the one written first wins, Comarca cities before the others.
      */
     private function firstCityIn(string $text): ?City
     {
-        $firstCity = null;
-        $firstPosition = PHP_INT_MAX;
-
+        $positions = [];
         foreach (City::cases() as $city) {
-            foreach ($city->aliases() as $alias) {
-                $position = $this->wordPosition($text, $alias);
-                $isEarlier = $position !== null && $position < $firstPosition;
-                if ($isEarlier) {
-                    $firstCity = $city;
-                    $firstPosition = $position;
-                }
+            $aliasPositions = array_filter(array_map(fn (string $alias) => $this->wordPosition($text, $alias), $city->aliases()), fn (?int $position) => $position !== null);
+            if ($aliasPositions !== []) {
+                $positions[$city->value] = min($aliasPositions);
             }
         }
 
-        return $firstCity;
+        $comarcaPositions = array_filter($positions, fn (int $position, string $city) => City::from($city)->isInComarca(), ARRAY_FILTER_USE_BOTH);
+        $candidates = $comarcaPositions !== [] ? $comarcaPositions : $positions;
+        if ($candidates === []) {
+            return null;
+        }
+        asort($candidates);
+
+        return City::from(array_key_first($candidates));
     }
 
     /**

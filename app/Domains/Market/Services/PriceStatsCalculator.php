@@ -50,7 +50,7 @@ class PriceStatsCalculator
     }
 
     /**
-     * Every city (and the whole Comarca) broken down into: every listing, each bedroom count and each size range
+     * Every city (and the whole Comarca: listings of a Comarca city or of an unknown one, not Bariloche) broken down into: every listing, each bedroom count and each size range
      * (each breakdown on its own, not combined).
      *
      * @param  Collection<int, PricedListing>  $listings
@@ -61,7 +61,8 @@ class PriceStatsCalculator
         $byCity = $listings
             ->filter(fn (PricedListing $listing) => $listing->city !== null)
             ->groupBy(fn (PricedListing $listing) => $listing->city->value);
-        $cityGroups = collect([null => $listings])->union($byCity);
+        $comarca = $listings->filter(fn (PricedListing $listing) => $listing->city?->isInComarca() ?? true);
+        $cityGroups = collect([null => $comarca])->union($byCity);
 
         return $cityGroups
             ->flatMap(fn (Collection $cityListings, string $city) => collect([

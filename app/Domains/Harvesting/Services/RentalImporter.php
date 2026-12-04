@@ -40,8 +40,9 @@ class RentalImporter
                 $this->rentalClassifier->classify($rental, $source);
                 $this->refreshRentedStatus($rental);
 
-                $isNewAndAvailable = $rental->wasRecentlyCreated && ! $rental->isRented();
-                if ($isNewAndAvailable) {
+                // Only what subscribers can see in the listing is announced as new (hidden cities, e.g. Bariloche, are not).
+                $isNewAndShown = $rental->wasRecentlyCreated && ! $rental->isRented() && $rental->isListed();
+                if ($isNewAndShown) {
                     $newItems[] = [...$item, 'site_url' => $siteUrl];
                 }
             } catch (Throwable $e) {

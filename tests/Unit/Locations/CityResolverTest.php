@@ -26,6 +26,12 @@ it('resolves city and neighborhood from real listing texts', function (array $te
     'first city in the text wins' => [['Lago Puelo, a 15 km de El Bolsón'], City::LagoPuelo, null],
     'empty' => [[null, ''], null, null],
     'neighborhood name of another city' => [['Lago Puelo, local sobre Av. Arrayanes'], City::LagoPuelo, null],
+    'bariloche' => [['Departamento en Bariloche, Centro'], City::Bariloche, null],
+    'san carlos de bariloche' => [['San Carlos de Bariloche, Río Negro'], City::Bariloche, null],
+    'bariloche as a reference' => [['El Bolsón, a 120 km de Bariloche'], City::ElBolson, null],
+    'bariloche written first as a reference' => [['A 2 horas de Bariloche, casa en Lago Puelo'], City::LagoPuelo, null],
+    'department name' => [['Bariloche', 'Casa en El Bolsón'], City::ElBolson, null],
+    'bariloche next to a comarca neighborhood' => [['Mallín Ahogado, a 2 horas de Bariloche'], City::ElBolson, 'Mallín Ahogado'],
 ]);
 
 it('does not match partial words', function () {

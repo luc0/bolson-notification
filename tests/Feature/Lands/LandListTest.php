@@ -111,3 +111,12 @@ it('keeps the city filter when changing the sort', function () {
     $this->get('/terrenos?cities[]=el_bolson')
         ->assertSee(e(route('lands.index', ['cities' => ['el_bolson'], 'sort' => 'price_asc'], absolute: false)), false);
 });
+
+it('leaves the hidden cities out of the lands listing and its city filter', function () {
+    config(['locations.hidden_cities' => ['bariloche']]);
+    createLand('https://example.com/bolson', ['city' => City::ElBolson]);
+    createLand('https://example.com/bariloche', ['city' => City::Bariloche]);
+
+    $this->get('/terrenos')->assertSee('Land https://example.com/bolson')->assertDontSee('Land https://example.com/bariloche')
+        ->assertDontSee('Bariloche (1)');
+});
