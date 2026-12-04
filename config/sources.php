@@ -109,6 +109,68 @@ return [
             'next_page_selector' => 'a.next.page-numbers', // WordPress pagination, 5 per page
         ],
 
+        'actitud' => [
+            'name' => 'Actitud Inmobiliaria',
+            'type' => 'agency',
+            // Same site template as rioazul / puntopatagonia.
+            'listing_url' => 'https://www.actitudinmobiliaria.com.ar/Alquiler',
+            // e.g. https://www.actitudinmobiliaria.com.ar/p/6898356-Casa-en-Alquiler-en-Ruta-16-...
+            'link_base_url' => 'https://www.actitudinmobiliaria.com.ar/',
+            'listing_id_pattern' => '#/p/(\d+)-#',
+            'wait_for' => null,
+            'default_city' => null, // listing mixes cities
+        ],
+
+        'alcalde' => [
+            'name' => 'Alcalde Inmobiliaria',
+            'type' => 'agency',
+            'listing_url' => 'https://www.alcaldeinmobiliaria.com.ar/alquiler',
+            // e.g. https://www.alcaldeinmobiliaria.com.ar/propiedad/alquiler-el-bolson-alquiler-departamento-192
+            // No listing_id_pattern yet: unverified whether the number at the end of the slug is a stable id.
+            'link_base_url' => 'https://www.alcaldeinmobiliaria.com.ar',
+            'wait_for' => null,
+            'default_city' => null, // the city comes in the slug
+        ],
+
+        'raicesenelsur' => [
+            'name' => 'Raíces en el Sur',
+            'type' => 'agency',
+            // /propiedades/{operation}/{property type}/: 3 = Alquiler, todas = every type.
+            'listing_url' => 'https://www.raicesenelsur.com.ar/propiedades/3/todas/',
+            // e.g. https://www.raicesenelsur.com.ar/propiedades/detalle/10/3/todas/ (the last segments are the listing page's filters)
+            'link_base_url' => 'https://www.raicesenelsur.com.ar/',
+            'listing_id_pattern' => '#/detalle/(\d+)/#',
+            'wait_for' => null,
+            'default_city' => null, // the site covers the whole Comarca
+            'next_page_selector' => '.pagination a[title="Siguiente"]',
+        ],
+
+        // Bariloche: hidden from the listings while we test it (config/locations.php hidden_cities).
+
+        'tomassmart' => [
+            'name' => 'Tomás Smart',
+            'type' => 'agency',
+            // Every rental (12, one page): its "bariloche" location filter leaves out the neighborhoods (Melipal,
+            // Centro...), so the whole list goes with default_city. A few are elsewhere (e.g. Cholila) and name it.
+            'listing_url' => 'https://tomassmart.com/alquiler',
+            // e.g. https://tomassmart.com/propiedad/13351154-roca-y-belgrano-melipal
+            'link_base_url' => 'https://tomassmart.com',
+            'listing_id_pattern' => '#/propiedad/(\d+)-#',
+            'wait_for' => null,
+            'default_city' => 'bariloche',
+        ],
+
+        'garciasusini' => [
+            'name' => 'Garcia Susini Bienes Raíces',
+            'type' => 'agency',
+            // Long-term rentals only (vacation rentals are on /alquiler-turistico/).
+            'listing_url' => 'https://garciasusini.com.ar/propiedades-en-alquiler/',
+            // e.g. https://garciasusini.com.ar/property/casa-residencial-y-comercial-centrica/ (slug only, no id)
+            'link_base_url' => 'https://garciasusini.com.ar',
+            'wait_for' => null,
+            'default_city' => 'bariloche',
+        ],
+
     ],
 
     'land_sites' => [
@@ -268,6 +330,17 @@ return [
             'next_page_selector' => 'a.next.page-numbers',
         ],
 
+        'raicesenelsur' => [
+            'name' => 'Raíces en el Sur',
+            'type' => 'agency',
+            // /propiedades/{operation}/{property type}/: 2 = Venta, 6 = Lotes. 8 per page.
+            'listing_url' => 'https://www.raicesenelsur.com.ar/propiedades/2/6/',
+            'link_base_url' => 'https://www.raicesenelsur.com.ar/',
+            'listing_id_pattern' => '#/detalle/(\\d+)/#',
+            'wait_for' => null,
+            'next_page_selector' => '.pagination a[title="Siguiente"]',
+        ],
+
     ],
 
     'house_sites' => [
@@ -372,6 +445,17 @@ return [
             'wait_for' => null,
             'default_city' => 'el_hoyo', // listing filtered by city
             'next_page_selector' => 'a.next.page-numbers',
+        ],
+
+        'raicesenelsur' => [
+            'name' => 'Raíces en el Sur',
+            'type' => 'agency',
+            // /propiedades/{operation}/{property type}/: 2 = Venta, 1 = Casas. 8 per page.
+            'listing_url' => 'https://www.raicesenelsur.com.ar/propiedades/2/1/',
+            'link_base_url' => 'https://www.raicesenelsur.com.ar/',
+            'listing_id_pattern' => '#/detalle/(\\d+)/#',
+            'wait_for' => null,
+            'next_page_selector' => '.pagination a[title="Siguiente"]',
         ],
 
     ],
