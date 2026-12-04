@@ -4,7 +4,8 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "watch": "vite build --watch"
+        "watch": "vite build --watch",
+        "ngrok": "./scripts/dev-ngrok.sh"
     },
     "devDependencies": {
         "@tailwindcss/forms": "^0.5.2",

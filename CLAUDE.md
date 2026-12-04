@@ -32,6 +32,7 @@ Laravel app that scrapes rental listings (El Bolsón / Lago Puelo), processes th
 
 ## Commands
 - Start Sail and update rentals (`rentals:analyze` from local): `./scripts/local-up.sh`
+- Everything to test from a phone in one go: `npm run ngrok` (`scripts/dev-ngrok.sh`: Sail up, ngrok + `APP_URL`, `npm run watch`; Ctrl+C switches back to localhost)
 - Switch `APP_URL` between localhost and an ngrok tunnel (to test from a phone): `./scripts/switch-url.sh ngrok` / `./scripts/switch-url.sh local`
 - Front-end: `npm run dev` only with `APP_URL=http://localhost`; with ngrok use `npm run watch` (rebuilds `public/build`), since the phone can't reach the Vite dev server. If the page loads without styles, a leftover `public/hot` is pointing to a dead dev server: stop `npm run dev` or delete it.
 - Tests (Pest): `./vendor/bin/sail test` (or locally: `DB_CONNECTION=sqlite DB_DATABASE=:memory: php vendor/bin/pest`)
