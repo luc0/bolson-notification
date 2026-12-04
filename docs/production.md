@@ -122,6 +122,10 @@ Todo dentro de `storage/` (tiene que ser escribible por el usuario de PHP y del 
 
 Pasos que se corren **una sola vez** en el próximo deploy. Después de aplicarlos, moverlos a `docs/history.md` con la fecha.
 
+### Pantalla de inicio oscura de la app instalada
+
+`public/manifest.webmanifest` tiene `background_color` `#1e2533` (el fondo del ícono de la casita), así la pantalla de inicio deja de ser blanca. Es un cambio del manifest: en los celus donde la app ya está instalada no se ve hasta reinstalarla (borrarla de la pantalla de inicio y volver a agregarla). En Android puede tardar en tomarlo aunque se reinstale.
+
 ### Sección Análisis y casas por m² cubierto
 
 Migraciones nuevas (`2026_11_22_000001/2/3`): `exchange_rates` y `price_stats` (con `size_range`, rangos de superficie de casas y terrenos), vacías (sin cambios de datos).
