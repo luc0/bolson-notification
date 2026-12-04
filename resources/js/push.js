@@ -1,5 +1,6 @@
 // Web push: "Activar notificaciones" on the rentals page and "Desactivar" in the profile.
 // Server values come from <meta> tags in layouts/app.blade.php.
+import { markBusy, markIdle } from './loading';
 
 const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content ?? '';
 
@@ -106,14 +107,14 @@ async function disablePush(section) {
 
 function onClick(button, action, errorPrefix) {
     button.addEventListener('click', async () => {
-        button.disabled = true;
+        markBusy(button);
         try {
             await action();
         } catch (error) {
             console.error(error);
             alert(`${errorPrefix}: ${error.message || error}`);
         } finally {
-            button.disabled = false;
+            markIdle(button);
         }
     });
 }

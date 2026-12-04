@@ -55,11 +55,26 @@ function errorMessage(error) {
 }
 
 // Shared state of every passkey button: support, loading and the error to show.
+// leaving: the passkey was confirmed and the next page is loading, so the button keeps its spinner.
 function passkeyAction(run) {
     return {
         supported: Passkeys.isSupported(),
         loading: false,
+        leaving: false,
         error: null,
+        init() {
+            // Back to this page from memory (bfcache): the button shouldn't stay loading.
+            window.addEventListener('pageshow', (event) => {
+                if (event.persisted) {
+                    this.loading = false;
+                    this.leaving = false;
+                }
+            });
+        },
+        go(url) {
+            this.leaving = true;
+            window.location.href = url;
+        },
         async run() {
             this.loading = true;
             this.error = null;
@@ -68,12 +83,12 @@ function passkeyAction(run) {
             } catch (error) {
                 // Already signed in (e.g. from another tab): guest routes redirect, follow them.
                 if (error instanceof UnexpectedResponseError && error.redirected) {
-                    window.location.href = error.url;
+                    this.go(error.url);
                     return;
                 }
                 this.error = errorMessage(error);
             } finally {
-                this.loading = false;
+                if (!this.leaving) this.loading = false;
             }
         },
     };
@@ -82,7 +97,7 @@ function passkeyAction(run) {
 export function registerPasskeyComponents(Alpine) {
     Alpine.data('passkeyLogin', () => passkeyAction(async function () {
         const response = await Passkeys.verify({ remember: true });
-        window.location.href = response.redirect ?? '/';
+        this.go(response.redirect ?? '/');
     }));
 
     Alpine.data('passkeySignUp', (optionsUrl, submitUrl) => passkeyAction(async function () {
@@ -90,17 +105,18 @@ export function registerPasskeyComponents(Alpine) {
             name: deviceName(),
             routes: { options: optionsUrl, submit: submitUrl },
         });
-        window.location.href = response.redirect ?? '/';
+        this.go(response.redirect ?? '/');
     }));
 
     Alpine.data('passkeyAdd', () => passkeyAction(async function () {
         await Passkeys.register({ name: deviceName() });
-        window.location.reload();
+        this.go(window.location.href);
     }));
 
     // Confirms with the passkey (marks the session as confirmed) and then submits the enclosing form.
     Alpine.data('passkeyConfirm', (optionsUrl, submitUrl) => passkeyAction(async function () {
         await Passkeys.verify({ routes: { options: optionsUrl, submit: submitUrl } });
+        this.leaving = true;
         this.$el.closest('form').submit();
     }));
 }

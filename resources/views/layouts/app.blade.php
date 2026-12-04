@@ -61,6 +61,7 @@
         </script>
     </head>
     <body class="font-sans antialiased">
+        <x-loading />
         <script>
             // Theme switcher functionality
             (function() {

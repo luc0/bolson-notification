@@ -65,6 +65,7 @@
                     </x-secondary-button>
 
                     <x-danger-button type="button" class="ms-3" x-on:click="run()" x-bind:disabled="loading">
+                        <x-spinner x-show="loading" x-cloak class="w-4 h-4 me-2" />
                         Confirmar y borrar
                     </x-danger-button>
 

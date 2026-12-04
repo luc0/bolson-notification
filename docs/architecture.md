@@ -315,6 +315,10 @@ Al borrar la cuenta se borran el suscriptor y sus suscripciones push (listener `
 
 La versión (`App\Support\AppVersion`: `APP_VERSION` o el hash corto del commit deployado) se ve chiquita abajo a la derecha (`<x-app-version />`). Cuando la app instalada vuelve al frente consulta `GET /version` y se recarga si cambió (script en `layouts/app.blade.php`), así un deploy llega sin reinstalar. Solo los cambios del manifest (nombre, ícono) necesitan reinstalar.
 
+### Carga (spinner y barra)
+
+Todo cambio de página recarga la página entera (los filtros son links, los formularios postean y redirigen), así que `resources/js/loading.js` da señales mientras carga la siguiente: una barra fina arriba en cualquier navegación (links del mismo sitio y formularios, con 150 ms de espera para no parpadear en cargas rápidas) y, en los formularios POST, el spinner en el botón que lo envió, que además queda desactivado para no mandarlo dos veces. El spinner es la casita del logo que se dibuja (`<x-spinner />`, animación `.spinner` en `resources/css/app.css`); `<x-loading />`, incluido en los dos layouts, tiene el `<template>` que clona el JS y la barra. Los botones de llave de acceso (Alpine, `passkeys.js`) muestran el spinner y siguen cargando hasta que llega la página siguiente ("Confirmá en el celu…" y después "Entrando…"); "Activar notificaciones" usa `markBusy()` / `markIdle()`. Al volver atrás con la página guardada en memoria (bfcache) todo vuelve a su estado normal.
+
 ### Idioma
 
 Código, nombres y comentarios en inglés; textos para el usuario en español. El locale es `es`: los textos de Breeze escritos en inglés (`__('Profile')`) se traducen en `lang/es.json` y los del framework (validación, auth, contraseñas) en `lang/es/*.php`.

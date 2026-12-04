@@ -51,8 +51,9 @@
     <div x-data="passkeyAdd" class="mt-4">
         <div x-show="supported">
             <x-secondary-button type="button" x-on:click="run()" x-bind:disabled="loading">
+                <x-spinner x-show="loading" x-cloak class="w-4 h-4 me-2" />
                 <span x-show="!loading">Activar en este dispositivo</span>
-                <span x-show="loading">Confirmá en el celu…</span>
+                <span x-show="loading" x-cloak x-text="leaving ? 'Guardando…' : 'Confirmá en el celu…'"></span>
             </x-secondary-button>
             <p x-show="error" x-text="error" class="mt-2 text-sm text-red-600 dark:text-red-400"></p>
         </div>
