@@ -3,6 +3,8 @@
 Laravel app that scrapes rental listings (El Bolsón / Lago Puelo), processes them with AI, stores them, and sends push notifications (PWA) to subscribers. Admins also get lands and houses for sale and monthly price charts.
 
 ## Rules
+- Follow `docs/pipeline-de-acciones.md` on every request: it lists, step by step, what to do (read docs, check prod state, test, document, record bugs...). Only steps marked `[x]` are active; the user turns them on and off there. When the user asks for a new way of working, add it as a step.
+- Record in `docs/bugs.md` every bug found that showed wrong information or moved the averages, and every decision that turned out wrong (what happened, impact, cause, fix, lesson), even if found by chance.
 - Run commands through Sail (`./vendor/bin/sail ...`), except `rentals:analyze` from local (see below).
 - Everything in English (code, params, names, comments) except user-facing text, which is in Spanish. Docs in `docs/` are in Spanish.
   - The locale is `es`: Breeze strings written in English (`__('Profile')`) are translated in `lang/es.json`, framework messages (validation, auth, passwords) in `lang/es/*.php`. New user-facing text is written directly in Spanish.
@@ -19,6 +21,7 @@ Laravel app that scrapes rental listings (El Bolsón / Lago Puelo), processes th
   - `docs/production.md` if env vars, server requirements, the deploy script or the schedule change. One-off deploy steps (data migrations, backfills) go to its "Próximo deploy" section.
   - `docs/history.md` once something is done in production (move the "Próximo deploy" steps there, with the date).
   - `docs/todo.md`: mark what's done and add what's left.
+  - `docs/bugs.md` when a bug or a wrong decision is found or fixed.
   - `docs/business/` for product or pricing decisions.
 
 ## Documentation (`docs/`)
@@ -26,6 +29,8 @@ Laravel app that scrapes rental listings (El Bolsón / Lago Puelo), processes th
 - `docs/production.md` → how prod is built and operated: current state, server requirements, env vars, deploy script, scheduler, "Próximo deploy" (pending one-off steps), post-deploy checklist, known risks, Forge settings and why, rebuilding the server (Lightsail + Forge runbook), domain change, PHP upgrade.
 - `docs/history.md` → what was already done in prod, with dates: server migration (Hetzner → Lightsail), one-off deploys, verifications.
 - `docs/todo.md` → pending tasks by category (data quality, testing, security, features, growth, sources, infra, code), each tagged `[urgente]` or `[no urgente]` (no milestones). Gitignored. Read it before proposing features or fixing AI parsing issues.
+- `docs/bugs.md` → bugs that showed wrong data or moved the averages, and decisions that turned out wrong: what happened, impact, cause, fix and lesson. Read it before touching the same area.
+- `docs/pipeline-de-acciones.md` → the step-by-step checklist followed on every request, with steps the user can turn on (`[x]`) or off (`[ ]`).
 - `docs/sources.md` → every agency and portal: which catalogs (rentals, lands, houses) each one feeds, coverage (full or partial), what was checked by hand, and the ones discarded or blocked. Update it whenever a source is added, removed or discarded.
 - `docs/business/strategy.md` → business and product decisions (plans, pricing, free vs subscribed, launch stages). Read it before touching subscriptions or access rules, and record new decisions there.
 - `README.md` → short intro (what the app does, stack, architecture highlights) and local setup.
