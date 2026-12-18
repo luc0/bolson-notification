@@ -18,8 +18,10 @@
 | - listing_url: page with the rental listings that gets scraped.
 | - link_base_url: base to complete relative listing links returned by the AI.
 | - wait_for: CSS selector to wait for on sites that render listings with JS.
-| - default_city: City enum value, only for sources whose listing_url is filtered by city.
-|   Used when a rental's texts don't name its city.
+| - default_city: City enum value, ONLY for sources whose listing_url is filtered by city (e.g. a location id in the
+|   query string): then the city is a fact, not a guess. Used when a listing's texts don't name its city. A list that
+|   isn't filtered by city leaves it out, even if the agency is in one city (ADR-009): a wrong default_city stored
+|   listings from elsewhere (San Martín de los Andes) as Bariloche.
 | - next_page_selector: CSS selector of the "next page" link on paginated listings. The scraper follows it
 |   (up to 5 pages) and merges them into one capture, so rentals on later pages aren't deactivated.
 |   Sites that open listings from an onclick (no href) work too: scrape.cjs keeps that URL as an href.
@@ -146,18 +148,19 @@ return [
         ],
 
         // Bariloche: hidden from the listings while we test it (config/locations.php hidden_cities).
-
         'tomassmart' => [
             'name' => 'Tomás Smart',
             'type' => 'agency',
             // Every rental (12, one page): its "bariloche" location filter leaves out the neighborhoods (Melipal,
-            // Centro...), so the whole list goes with default_city. A few are elsewhere (e.g. Cholila) and name it.
+            // Centro...), so the whole list is read. No default_city: the list isn't filtered by city (some are in
+            // Cholila or El Bolsón), so each rental's city comes from its texts or the AI.
+            // Rentals only: its sale listings filter by type in the URL (/venta/todas-las-ubicaciones/casa), but the
+            // server sometimes ignores it and returns every sale (docs/sources.md, "Descartadas").
             'listing_url' => 'https://tomassmart.com/alquiler',
             // e.g. https://tomassmart.com/propiedad/13351154-roca-y-belgrano-melipal
             'link_base_url' => 'https://tomassmart.com',
             'listing_id_pattern' => '#/propiedad/(\d+)-#',
             'wait_for' => null,
-            'default_city' => 'bariloche',
         ],
 
         'garciasusini' => [
@@ -168,7 +171,6 @@ return [
             // e.g. https://garciasusini.com.ar/property/casa-residencial-y-comercial-centrica/ (slug only, no id)
             'link_base_url' => 'https://garciasusini.com.ar',
             'wait_for' => null,
-            'default_city' => 'bariloche',
         ],
 
     ],
@@ -341,6 +343,18 @@ return [
             'next_page_selector' => '.pagination a[title="Siguiente"]',
         ],
 
+        // Bariloche: hidden from the listings while we test it (config/locations.php hidden_cities).
+
+        'garciasusini' => [
+            'name' => 'Garcia Susini Bienes Raíces',
+            'type' => 'agency',
+            // Every property for sale on one page (~22, no pager), mixed types: the AI keeps the lots.
+            'listing_url' => 'https://garciasusini.com.ar/propiedades-en-venta/',
+            // e.g. https://garciasusini.com.ar/property/lote-centrico/ (slug only, no id)
+            'link_base_url' => 'https://garciasusini.com.ar',
+            'wait_for' => null,
+        ],
+
     ],
 
     'house_sites' => [
@@ -456,6 +470,18 @@ return [
             'listing_id_pattern' => '#/detalle/(\\d+)/#',
             'wait_for' => null,
             'next_page_selector' => '.pagination a[title="Siguiente"]',
+        ],
+
+        // Bariloche: hidden from the listings while we test it (config/locations.php hidden_cities).
+
+        'garciasusini' => [
+            'name' => 'Garcia Susini Bienes Raíces',
+            'type' => 'agency',
+            // Every property for sale on one page (~22, no pager), mixed types: the AI keeps the houses.
+            'listing_url' => 'https://garciasusini.com.ar/propiedades-en-venta/',
+            // e.g. https://garciasusini.com.ar/property/casa-en-villa-los-coihues/ (slug only, no id)
+            'link_base_url' => 'https://garciasusini.com.ar',
+            'wait_for' => null,
         ],
 
     ],
