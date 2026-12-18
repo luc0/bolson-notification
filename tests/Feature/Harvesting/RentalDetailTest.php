@@ -3,6 +3,7 @@
 use App\Domains\Harvesting\Services\RentalDetailExtractor;
 use App\Domains\Harvesting\Services\RentalDetailFetcher;
 use App\Domains\Harvesting\Services\RentalDetailService;
+use App\Domains\Locations\Enums\City;
 use App\Domains\Rentals\Models\Rental;
 use Illuminate\Support\Facades\Http;
 
@@ -28,7 +29,7 @@ function detailAnswer(array $overrides = []): array
 function rentalForDetail(array $attributes = []): Rental
 {
     return Rental::create([
-        'source' => 'https://example.com/p/1-Bolsón', 'content' => 'Depto', 'description' => '', 'active' => true,
+        'source' => 'https://example.com/p/1-Bolsón', 'content' => 'Depto', 'description' => '', 'active' => true, 'city' => City::ElBolson,
         ...$attributes,
     ]);
 }

@@ -1,10 +1,11 @@
 <?php
 
+use App\Domains\Locations\Enums\City;
 use App\Domains\Rentals\Models\Rental;
 
 function listedRental(string $name, array $attributes = []): Rental
 {
-    return Rental::create(['source' => "https://example.com/{$name}", 'content' => "Rental {$name}", 'description' => '', 'active' => true, 'property_use' => 'residential', ...$attributes]);
+    return Rental::create(['source' => "https://example.com/{$name}", 'content' => "Rental {$name}", 'description' => '', 'active' => true, 'property_use' => 'residential', 'city' => City::ElBolson, ...$attributes]);
 }
 
 function pesos(int $amount): array
@@ -97,13 +98,13 @@ it('hides use, price, rooms and gas under "Más filtros", opened when one is not
         ->toMatch('/Más filtros\s+\(1\)/');
 });
 
-it('leaves the hidden cities out of the listing and the city filter, but not rentals without a city', function () {
+it('leaves the hidden cities and rentals of an unknown city out of the listing and the city filter', function () {
     config(['locations.hidden_cities' => ['bariloche']]);
     listedRental('bolson', ['city' => 'el_bolson']);
     listedRental('bariloche', ['city' => 'bariloche']);
-    listedRental('unknown');
+    listedRental('unknown', ['city' => null]);
 
-    $this->get('/')->assertSee('Rental bolson')->assertSee('Rental unknown')->assertDontSee('Rental bariloche')
+    $this->get('/')->assertSee('Rental bolson')->assertDontSee('Rental unknown')->assertDontSee('Rental bariloche')
         ->assertSee('El Bolsón (1)')->assertDontSee('Bariloche (1)');
     $this->get('/?city[]=bariloche')->assertDontSee('Rental bariloche');
 });

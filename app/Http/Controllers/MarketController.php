@@ -25,7 +25,7 @@ class MarketController extends Controller
 
         return view('market.index', [
             'charts' => array_map(fn (PriceSeries $series) => $history->chart($series), $registry->all()),
-            'dollar' => config('market.dollar'),
+            'dollar' => config('currencies.dollar'),
             'places' => $places,
             'selectedPlaces' => $selectedPlaces,
             'currencyChips' => $this->currencyChips($history, $selectedPlaces, count($places)),

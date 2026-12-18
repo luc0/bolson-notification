@@ -43,6 +43,7 @@ class LandListingExtractor extends AiListingExtractor
             - "Price": precio de venta con la moneda, tal como aparece (ej: "U\$S 35.000", "$45.000.000", "Consultar"). null si no figura.
             - "Currency": "USD" si el precio es en dólares (U\$S, USD, US\$), "ARS" si es en pesos, null si no hay precio.
             - "Location": ubicación del terreno.
+            {$this->cityInstruction()}
             - "Area": superficie del terreno en m², como número. Si está en hectáreas, convertila (1 ha = 10000 m²). null si no figura o es 0.
             - "Image": el src de la foto principal del aviso, tal cual aparece (ej: "#img-12"). No íconos ni logos. null si no hay.
             EOT;
@@ -61,10 +62,11 @@ class LandListingExtractor extends AiListingExtractor
                 'Price' => $nullableString,
                 'Currency' => ['type' => ['string', 'null'], 'enum' => ['ARS', 'USD', null]],
                 'Location' => $nullableString,
+                'City' => $this->citySchema(),
                 'Area' => ['type' => ['number', 'null']],
                 'Image' => $nullableString,
             ],
-            'required' => ['Content', 'Link', 'Caracteristicas', 'Price', 'Currency', 'Location', 'Area', 'Image'],
+            'required' => ['Content', 'Link', 'Caracteristicas', 'Price', 'Currency', 'Location', 'City', 'Area', 'Image'],
             'additionalProperties' => false,
         ];
     }

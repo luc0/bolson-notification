@@ -199,7 +199,7 @@ class Rental extends Model
      */
     public function isListed(): bool
     {
-        return $this->city?->isListed() ?? true;
+        return $this->city?->isListed() ?? false;
     }
 
     public function isAvailable(): bool
@@ -208,11 +208,11 @@ class Rental extends Model
     }
 
     /**
-     * Leaves out the cities hidden from the listings (config locations.hidden_cities); unknown city stays.
+     * Only listings of a known city that isn't hidden (config locations.hidden_cities): an unknown city is shown nowhere (ADR-009).
      */
     public function scopeListed($query)
     {
-        return $query->where(fn ($query) => $query->whereNull('city')->orWhereNotIn('city', City::hiddenValues()));
+        return $query->whereNotNull('city')->whereNotIn('city', City::hiddenValues());
     }
 
     public function scopeAvailable($query)

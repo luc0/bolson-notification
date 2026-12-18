@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Currencies\Models\ExchangeRate;
 use App\Domains\Houses\Models\House;
 use App\Domains\Lands\Models\Land;
 use App\Domains\Locations\Enums\City;
@@ -8,7 +9,6 @@ use App\Domains\Market\Data\PricedListing;
 use App\Domains\Market\Data\SizeRanges;
 use App\Domains\Market\Enums\Currency;
 use App\Domains\Market\Enums\PriceUnit;
-use App\Domains\Market\Models\ExchangeRate;
 use App\Domains\Market\Models\PriceStat;
 use App\Domains\Market\Services\PriceStatsCalculator;
 use App\Domains\Rentals\Enums\PropertyUse;
@@ -23,7 +23,7 @@ function marketRental(float $amount, string $currency = 'ARS', array $attributes
 
     $rental = Rental::create([
         'source' => "https://example.com/rental/{$count}", 'content' => 'Casa', 'description' => '', 'site_path' => 'https://example.com',
-        'price_amount' => $amount, 'price_currency' => $currency, 'property_use' => PropertyUse::Residential,
+        'price_amount' => $amount, 'price_currency' => $currency, 'property_use' => PropertyUse::Residential, 'city' => City::ElBolson,
         ...$attributes,
     ]);
     $rental->forceFill(['created_at' => $attributes['created_at'] ?? '2026-10-10'])->save();
@@ -41,7 +41,7 @@ function marketStat(string $series, string $currency, ?string $city = null, stri
 }
 
 beforeEach(function () {
-    config(['market.dollar' => 'blue']);
+    config(['currencies.dollar' => 'blue']);
     Http::fake(['api.argentinadatos.com/*' => Http::response([
         ['casa' => 'blue', 'compra' => 990, 'venta' => 1000, 'fecha' => '2026-10-01'],
         ['casa' => 'blue', 'compra' => 1190, 'venta' => 1200, 'fecha' => '2026-10-31'],
@@ -101,26 +101,26 @@ it('keeps residential and commercial rentals in different series', function () {
         ->and(marketStat('commercial_rentals', 'ARS'))->listings_count->toBe(1)->median->toBe(2000000.0);
 });
 
-it('stores a row per city besides the whole Comarca', function () {
+it('stores a row per city besides the whole Comarca, leaving out listings of an unknown city', function () {
     marketRental(500000, 'ARS', ['city' => City::ElBolson]);
     marketRental(700000, 'ARS', ['city' => City::LagoPuelo]);
-    marketRental(900000);
+    marketRental(900000, 'ARS', ['city' => null]);
 
     $this->artisan('market:snapshot')->assertSuccessful();
 
-    expect(marketStat('residential_rentals', 'ARS')->listings_count)->toBe(3)
+    expect(marketStat('residential_rentals', 'ARS')->listings_count)->toBe(2)
         ->and(marketStat('residential_rentals', 'ARS', 'el_bolson')->median)->toBe(500000.0)
         ->and(marketStat('residential_rentals', 'ARS', 'lago_puelo')->median)->toBe(700000.0);
 });
 
 it('stores houses per built m² in dollars only and lands per m²', function () {
-    $house = House::create(['source' => 'https://example.com/h', 'content' => 'Casa', 'site_path' => 'x', 'price_amount' => 120000, 'price_currency' => 'USD', 'covered_area' => 100]);
+    $house = House::create(['source' => 'https://example.com/h', 'content' => 'Casa', 'site_path' => 'x', 'city' => City::ElBolson, 'price_amount' => 120000, 'price_currency' => 'USD', 'covered_area' => 100]);
     $house->forceFill(['created_at' => '2026-10-10'])->save();
-    $houseWithoutArea = House::create(['source' => 'https://example.com/h2', 'content' => 'Casa', 'site_path' => 'x', 'price_amount' => 90000, 'price_currency' => 'USD']);
+    $houseWithoutArea = House::create(['source' => 'https://example.com/h2', 'content' => 'Casa', 'site_path' => 'x', 'city' => City::ElBolson, 'price_amount' => 90000, 'price_currency' => 'USD']);
     $houseWithoutArea->forceFill(['created_at' => '2026-10-10'])->save();
-    $land = Land::create(['source' => 'https://example.com/l', 'content' => 'Lote', 'site_path' => 'x', 'price_amount' => 30000, 'price_currency' => 'USD', 'area' => 1000]);
+    $land = Land::create(['source' => 'https://example.com/l', 'content' => 'Lote', 'site_path' => 'x', 'city' => City::ElBolson, 'price_amount' => 30000, 'price_currency' => 'USD', 'area' => 1000]);
     $land->forceFill(['created_at' => '2026-10-10'])->save();
-    $landWithoutArea = Land::create(['source' => 'https://example.com/l2', 'content' => 'Lote', 'site_path' => 'x', 'price_amount' => 50000, 'price_currency' => 'USD']);
+    $landWithoutArea = Land::create(['source' => 'https://example.com/l2', 'content' => 'Lote', 'site_path' => 'x', 'city' => City::ElBolson, 'price_amount' => 50000, 'price_currency' => 'USD']);
     $landWithoutArea->forceFill(['created_at' => '2026-10-10'])->save();
 
     $this->artisan('market:snapshot')->assertSuccessful();
@@ -212,10 +212,10 @@ it('groups by bedrooms when the series asks for it, with 4 or more together', fu
         public function listingsPublishedIn(CarbonImmutable $month): iterable
         {
             return [
-                new PricedListing(100000, Currency::Usd, bedrooms: 2),
-                new PricedListing(200000, Currency::Usd, bedrooms: 4),
-                new PricedListing(300000, Currency::Usd, bedrooms: 6),
-                new PricedListing(150000, Currency::Usd),
+                new PricedListing(100000, Currency::Usd, City::ElBolson, bedrooms: 2),
+                new PricedListing(200000, Currency::Usd, City::ElBolson, bedrooms: 4),
+                new PricedListing(300000, Currency::Usd, City::ElBolson, bedrooms: 6),
+                new PricedListing(150000, Currency::Usd, City::ElBolson),
             ];
         }
 
@@ -225,7 +225,8 @@ it('groups by bedrooms when the series asks for it, with 4 or more together', fu
         }
     };
 
-    $rows = collect(app(PriceStatsCalculator::class)->calculate($series, CarbonImmutable::parse('2026-10-01'), null));
+    $rows = collect(app(PriceStatsCalculator::class)->calculate($series, CarbonImmutable::parse('2026-10-01'), null))
+        ->whereNull('city');
 
     expect($rows->firstWhere('bedrooms', null)['listings_count'])->toBe(4)
         ->and($rows->firstWhere('bedrooms', 2)['median'])->toBe(100000.0)
@@ -244,7 +245,7 @@ it('stores lands and houses per size range too, leaving out of the ranges the on
     }
     $house = House::create([
         'source' => 'https://example.com/house/1', 'content' => 'Casa', 'site_path' => 'https://example.com',
-        'price_amount' => 90000, 'price_currency' => 'USD',
+        'price_amount' => 90000, 'price_currency' => 'USD', 'city' => City::LagoPuelo,
     ]);
     $house->forceFill(['created_at' => '2026-10-10'])->save();
 

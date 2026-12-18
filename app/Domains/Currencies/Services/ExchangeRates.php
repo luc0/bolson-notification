@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Domains\Market\Services;
+namespace App\Domains\Currencies\Services;
 
-use App\Domains\Market\Models\ExchangeRate;
+use App\Domains\Currencies\Models\ExchangeRate;
 use App\Integrations\ArgentinaDatos\ArgentinaDatosClient;
 use Carbon\CarbonImmutable;
 
 /**
- * Monthly average of the dollar set in config('market.dollar'), stored in exchange_rates.
+ * Monthly average of the dollar set in config('currencies.dollar'), stored in exchange_rates.
  */
 class ExchangeRates
 {
@@ -20,7 +20,7 @@ class ExchangeRates
      */
     public function sync(): int
     {
-        $dollar = config('market.dollar');
+        $dollar = config('currencies.dollar');
         $monthlyAverages = collect($this->client->dollarRates($dollar))
             ->groupBy(fn (array $quote) => substr($quote['date'], 0, 7))
             ->map(fn ($quotes) => round($quotes->avg('sell'), 2));
@@ -38,8 +38,19 @@ class ExchangeRates
      */
     public function arsPerUsd(CarbonImmutable $month): ?float
     {
-        return ExchangeRate::where('dollar', config('market.dollar'))
+        return ExchangeRate::where('dollar', config('currencies.dollar'))
             ->whereDate('period', $month->startOfMonth())
+            ->value('ars_per_usd');
+    }
+
+    /**
+     * Pesos per dollar in that month, or in the latest month stored before it; null when none is stored.
+     */
+    public function latestArsPerUsd(CarbonImmutable $month): ?float
+    {
+        return ExchangeRate::where('dollar', config('currencies.dollar'))
+            ->whereDate('period', '<=', $month->startOfMonth())
+            ->orderByDesc('period')
             ->value('ars_per_usd');
     }
 }

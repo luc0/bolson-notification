@@ -6,7 +6,9 @@ use App\Domains\Harvesting\Data\ImportResult;
 use App\Domains\Harvesting\Data\ListingMatch;
 use App\Domains\Harvesting\Enums\MatchMethod;
 use App\Domains\Harvesting\Enums\PriceReview;
+use App\Domains\Harvesting\Support\CoveredAreaFilter;
 use App\Domains\Harvesting\Support\PriceChangeDetector;
+use App\Domains\Locations\Enums\City;
 use App\Domains\Rentals\Data\ParsedPrice;
 use App\Domains\Rentals\Models\Rental;
 use App\Domains\Rentals\Support\PriceParser;
@@ -23,6 +25,7 @@ class RentalImporter
         private readonly RentalImageChecker $imageChecker,
         private readonly ListingMatcher $listingMatcher,
         private readonly PriceChangeDetector $priceChangeDetector,
+        private readonly CoveredAreaFilter $coveredAreaFilter,
     ) {}
 
     /**
@@ -31,13 +34,14 @@ class RentalImporter
     public function import(array $scrapedItems, Source $source): ImportResult
     {
         $siteUrl = $source->listingUrl;
+        $scrapedItems = $this->coveredAreaFilter->filter($scrapedItems, $source);
         $newItems = [];
         $failedCount = 0;
 
         foreach ($scrapedItems as $item) {
             try {
                 $rental = $this->storeItem($item, $source);
-                $this->rentalClassifier->classify($rental, $source);
+                $this->rentalClassifier->classify($rental, $source, City::tryFrom((string) ($item['City'] ?? '')));
                 $this->refreshRentedStatus($rental);
 
                 // Only what subscribers can see in the listing is announced as new (hidden cities, e.g. Bariloche, are not).

@@ -57,7 +57,7 @@ Las que usa la app además de las estándar de Laravel (`APP_*`, `DB_*`, `SESSIO
 | `SCRAPE_MOCK` | `false` o sin definir | Con `true` usa `FakeRentalScraper` (datos de prueba). |
 | `ADMIN_PHONES` | tu teléfono, tal cual se registró | Teléfonos (separados por coma) de los admins: ven todo, por ejemplo los tabs Terrenos, Casas y Análisis. Vacío: nadie. |
 | `SUBSCRIPTION_DURATION_DAYS` | `30` o sin definir | Días que dura una suscripción (al registrarse y en cada renovación). |
-| `MARKET_DOLLAR` | `blue` o sin definir | Dólar con el que la sección Análisis convierte precios (tipos de argentinadatos.com: `blue`, `oficial`, `bolsa`...). Si se cambia, correr `php artisan market:snapshot --backfill`. |
+| `CURRENCIES_DOLLAR` | `blue` o sin definir | Dólar con el que Análisis convierte precios y con el que la cosecha reconoce precios de venta en dólares publicados con "$" (tipos de argentinadatos.com: `blue`, `oficial`, `bolsa`...). Antes se llamaba `MARKET_DOLLAR`: si está definida en Forge, renombrarla. Si se cambia, correr `php artisan market:snapshot --backfill`. |
 | `FREE_PLAN_DELAY_DAYS` | `3` o sin definir | Sin suscripción activa solo se ven los alquileres agregados hace esta cantidad de días o más. |
 | `EXPIRY_REMINDER_DAYS_BEFORE` | `3` o sin definir | Cuántos días antes de vencer se avisa (Telegram / push). |
 | `EXPIRY_REMINDER_ACTIVE_WITHIN_DAYS` | `5` o sin definir | Solo se avisa a quien abrió la app en los últimos N días. |
@@ -121,6 +121,21 @@ Todo dentro de `storage/` (tiene que ser escribible por el usuario de PHP y del 
 ## 6. Próximo deploy
 
 Pasos que se corren **una sola vez** en el próximo deploy. Después de aplicarlos, moverlos a `docs/history.md` con la fecha.
+
+### Ciudad desconocida oculta y precios de venta con "$" (ADR-009, ADR-010)
+
+Sin migraciones. Cambia qué se muestra:
+- Los avisos sin ciudad dejan de verse en los listados y en "Toda la Comarca" (antes salían como "Sin especificar").
+- Los terrenos y casas guardados en pesos con montos imposibles para una venta (ej. lotes de Ricardo Rubio a "$25.000") son dólares.
+
+Si `MARKET_DOLLAR` está definida en Forge, renombrarla a `CURRENCIES_DOLLAR`.
+
+Después del deploy, **después** del `market:snapshot --backfill` de "Sección Análisis" (la corrección necesita los dólares guardados):
+
+```bash
+php artisan harvesting:correct-sale-currency   # dice cuántos avisos corrigió
+php artisan market:snapshot --backfill          # si corrigió alguno, para recalcular terrenos y casas
+```
 
 ### Pantalla de inicio oscura de la app instalada
 

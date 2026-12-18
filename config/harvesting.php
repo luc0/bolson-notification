@@ -18,6 +18,8 @@
 | relisting_after_days: a listing that comes back (same URL or agency id) after being unpublished this long is
 |   a new availability: it's stored and notified as a new listing instead of reactivating the old one. Shorter gaps
 |   are the AI skipping it in a run or the agency pausing it.
+| min_sale_price_usd: a house or land for sale priced in pesos below this many dollars (at the latest stored rate,
+|   config/currencies.php) is taken as dollars: agencies publish "$275.000" meaning U$S. Nothing sells this cheap.
 |
 */
 
@@ -43,5 +45,7 @@ return [
     ],
 
     'relisting_after_days' => 30,
+
+    'min_sale_price_usd' => 7000,
 
 ];

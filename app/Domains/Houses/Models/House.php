@@ -97,25 +97,19 @@ class House extends Model
     }
 
     /**
-     * @param  array<int, City|null>  $cities  null = houses without a known city.
+     * @param  City[]  $cities
      */
     public function scopeByCity($query, array $cities)
     {
-        $knownCities = array_values(array_filter($cities));
-        $includesUnknown = in_array(null, $cities, true);
-
-        return $query->where(function ($query) use ($knownCities, $includesUnknown) {
-            $query->whereIn('city', $knownCities)
-                ->when($includesUnknown, fn ($query) => $query->orWhereNull('city'));
-        });
+        return $query->whereIn('city', $cities);
     }
 
     /**
-     * Leaves out the cities hidden from the listings (config locations.hidden_cities); unknown city stays.
+     * Only listings of a known city that isn't hidden (config locations.hidden_cities): an unknown city is shown nowhere (ADR-009).
      */
     public function scopeListed($query)
     {
-        return $query->where(fn ($query) => $query->whereNull('city')->orWhereNotIn('city', City::hiddenValues()));
+        return $query->whereNotNull('city')->whereNotIn('city', City::hiddenValues());
     }
 
     public function scopeAvailable($query)

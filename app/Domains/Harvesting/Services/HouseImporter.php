@@ -6,8 +6,11 @@ use App\Domains\Harvesting\Data\ImportResult;
 use App\Domains\Harvesting\Data\ListingMatch;
 use App\Domains\Harvesting\Enums\MatchMethod;
 use App\Domains\Harvesting\Enums\PriceReview;
+use App\Domains\Harvesting\Support\CoveredAreaFilter;
 use App\Domains\Harvesting\Support\PriceChangeDetector;
+use App\Domains\Harvesting\Support\SalePriceCurrency;
 use App\Domains\Houses\Models\House;
+use App\Domains\Locations\Enums\City;
 use App\Domains\Rentals\Data\ParsedPrice;
 use App\Domains\Rentals\Support\PriceParser;
 use App\Domains\Rentals\Support\RentalLink;
@@ -28,6 +31,8 @@ class HouseImporter
         private readonly HouseClassifier $houseClassifier,
         private readonly ListingMatcher $listingMatcher,
         private readonly PriceChangeDetector $priceChangeDetector,
+        private readonly CoveredAreaFilter $coveredAreaFilter,
+        private readonly SalePriceCurrency $salePriceCurrency,
     ) {}
 
     /**
@@ -36,13 +41,14 @@ class HouseImporter
     public function import(array $scrapedItems, Source $source): ImportResult
     {
         $siteUrl = $source->listingUrl;
+        $scrapedItems = $this->coveredAreaFilter->filter($scrapedItems, $source);
         $newItems = [];
         $failedCount = 0;
 
         foreach ($scrapedItems as $item) {
             try {
                 $house = $this->storeItem($item, $source);
-                $this->houseClassifier->classify($house, $source);
+                $this->houseClassifier->classify($house, $source, City::tryFrom((string) ($item['City'] ?? '')));
                 if ($house->wasRecentlyCreated) {
                     $newItems[] = [...$item, 'site_url' => $siteUrl];
                 }
@@ -65,7 +71,7 @@ class HouseImporter
     {
         $link = RentalLink::normalize($item['Link']);
         $externalId = $source->listingIdFrom($link);
-        $price = $this->salePrice($item);
+        $price = $this->salePrice($item, $link);
 
         $match = $this->listingMatcher->find(House::class, $link, $externalId, $source->listingUrl);
         if ($match !== null) {
@@ -95,9 +101,9 @@ class HouseImporter
     }
 
     /**
-     * A placeholder price ("U\$S 200" for "ask for the price") is stored as unknown.
+     * A placeholder price ("U\$S 200" for "ask for the price") is stored as unknown; one in pesos too low for a sale is dollars.
      */
-    private function salePrice(array $item): ParsedPrice
+    private function salePrice(array $item, string $link): ParsedPrice
     {
         $price = $this->priceParser->parse($item['Price'] ?? null, $item['Currency'] ?? null);
         $isRealPrice = $price->amount >= self::MIN_REAL_SALE_PRICE;
@@ -105,7 +111,7 @@ class HouseImporter
             return new ParsedPrice($price->raw, null, null);
         }
 
-        return $price;
+        return $this->salePriceCurrency->correct($price, $link);
     }
 
     /**

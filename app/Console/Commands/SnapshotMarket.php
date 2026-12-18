@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Domains\Market\Services\ExchangeRates;
+use App\Domains\Currencies\Services\ExchangeRates;
 use App\Domains\Market\Services\MarketSnapshot;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;

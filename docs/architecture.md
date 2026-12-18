@@ -29,7 +29,7 @@ Todo lo que la app **hace** (lo dispara una persona o el scheduler, y cambia alg
 ## Regla de dependencias
 
 ```
-                         Market (lee Rentals, Lands y Houses)
+                         Market (lee Rentals, Lands y Houses) ──► Currencies ◄── Harvesting
 
 Sources ──► Harvesting ──► Rentals ◄── Subscriptions ──► Members
                  │            │             ▲
@@ -44,7 +44,8 @@ Sources ──► Harvesting ──► Rentals ◄── Subscriptions ──►
 - **Rentals solo depende de Locations.** Es el núcleo que los demás leen o escriben.
 - **Lands solo depende de Locations** y está separado de Rentals: Harvesting lo escribe con su propio flujo (`lands:analyze`) y no tiene notificaciones.
 - **Houses** (casas en venta) es igual que Lands: solo depende de Locations, flujo propio (`houses:analyze`) y sin notificaciones. Rentals, Lands y Houses nunca dependen entre sí.
-- **Market** solo lee de Rentals, Lands y Houses (y de Locations para las ciudades); ninguno depende de él.
+- **Market** solo lee de Rentals, Lands y Houses (y de Locations para las ciudades, y de Currencies para el dólar); ninguno depende de él.
+- **Currencies** (pesos por dólar) es un núcleo compartido chico como Locations: no depende de ningún dominio (solo del cliente de ArgentinaDatos en `App\Integrations`). Lo usan Market, para convertir precios, y Harvesting, para reconocer precios de venta en dólares publicados con "$" (ADR-010).
 - Harvesting escribe en Rentals, Lands y Houses. Subscriptions lee de Rentals (idealmente a partir de un evento `RentalPublished`).
 - Agregar una fuente o un canal de notificación no debería tocar Rentals.
 
@@ -57,6 +58,7 @@ Esta regla la verifican tests de arquitectura de Pest (*fitness functions*) en `
 | [Sources](#sources) | Qué sitios se scrapean y cómo | Soporte | ✅ `app/Domains/Sources` |
 | [Harvesting](#harvesting) | Pasar de la web a datos: captura, extracción con IA y enriquecimiento | **Core** | ✅ `app/Domains/Harvesting` |
 | [Locations](#locations) | Ciudades y barrios de la Comarca, compartidos por los catálogos | Soporte | ✅ `app/Domains/Locations` |
+| [Currencies](#currencies) | Cuántos pesos vale un dólar cada mes | Soporte | ✅ `app/Domains/Currencies` |
 | [Rentals](#rentals) | El catálogo de alquileres y su ciclo de vida | **Core** | ✅ `app/Domains/Rentals` |
 | [Lands](#lands) | El catálogo de terrenos en venta | **Core** | ✅ `app/Domains/Lands` |
 | [Houses](#houses) | El catálogo de casas en venta | **Core** | ✅ `app/Domains/Houses` |
@@ -77,7 +79,7 @@ Esta regla la verifican tests de arquitectura de Pest (*fitness functions*) en `
 |---|---|
 | Catálogo de fuentes | `config/sources.php` es la única fuente de verdad (clave, tipo, URL del listado, URL base de los links, selector a esperar `wait_for`). Alquileres en `rental_sites` (`Source::rentals()` / `Source::findRental($key)`), terrenos en `land_sites` (`Source::lands()`), casas en venta en `house_sites` (`Source::houses()`). Para sumar un sitio, se agrega ahí y nada más. |
 | Tipo de fuente | `SourceType`: inmobiliaria (`agency`, publica solo lo suyo) o portal (`portal`: Properati, MercadoLibre, agrega de muchos y puede repetir avisos). |
-| Configuración por sitio | Qué inmobiliaria alimenta cada catálogo y por qué: `docs/sources.md`. Particularidades de cada sitio: si renderiza con JS (`wait_for`), cómo se arman los links, listados paginados (`next_page_selector`: las páginas se unen en una sola captura para que las siguientes no se desactiven), `default_city` cuando la fuente es de una sola ciudad, `listing_id_pattern` (regex con el id propio de la inmobiliaria en el link, `Source::listingIdFrom()`; solo en sitios con id estable: los que usan solo slug, como Tornero, Di Salvo o Ester Cortez, no lo tienen). |
+| Configuración por sitio | Qué inmobiliaria alimenta cada catálogo y por qué: `docs/sources.md`. Particularidades de cada sitio: si renderiza con JS (`wait_for`), cómo se arman los links, listados paginados (`next_page_selector`: las páginas se unen en una sola captura para que las siguientes no se desactiven), `default_city` solo cuando el `listing_url` está filtrado por ciudad (ADR-009; lo verifica `tests/Feature/Harvesting/ListingCityTest.php`), `listing_id_pattern` (regex con el id propio de la inmobiliaria en el link, `Source::listingIdFrom()`; solo en sitios con id estable: los que usan solo slug, como Tornero, Di Salvo o Ester Cortez, no lo tienen). |
 
 **Hoy:** `config/sources.php`, `app/Domains/Sources/` (`Data/Source`, `Enums/SourceType`).
 
@@ -112,6 +114,8 @@ Dónde se guardan las capturas y snapshots no es parte de Sources sino de Harves
 | `Data/ImportResult` | Resultado de una importación |
 | `Services/ListingMatcher`, `Data/ListingMatch`, `Enums/MatchMethod` | Identidad: busca el aviso guardado por URL y después por `external_id` dentro de la misma fuente |
 | `Support/PriceChangeDetector`, `Enums/PriceReview` | Decide qué hacer con el precio leído: sin cambios, pendiente (primera lectura distinta) o confirmado (la segunda lectura coincide); ignora precios ilegibles y saltos de más de `harvesting.price_changes.max_ratio` veces |
+| `Support/CoveredAreaFilter` | Antes de importar, descarta los avisos de lugares que no cubrimos (ADR-009): la IA dice que son de otra localidad (`City` = `other`) y nada lo desmiente (ni sus textos nombran una ciudad nuestra, ni la fuente está filtrada por ciudad). Un aviso ya guardado que pasa a estar afuera se desactiva como cualquier aviso que deja de aparecer. |
+| Campo `City` de la extracción (`AiListingExtractor::cityInstruction()` / `citySchema()`) | La IA dice la localidad de cada aviso: una de `City`, `other` o null. Deduce la ciudad de un barrio que no tenemos cargado ("Melipal" es Bariloche). Es el último recurso de los classifiers (ADR-009). |
 
 **Alquileres:**
 
@@ -122,7 +126,7 @@ Dónde se guardan las capturas y snapshots no es parte de Sources sino de Harves
 | `Services/RentalImporter` | Importación de los avisos en Rentals (alta, reactivación, cambio de precio o de URL y desactivación) + revisión de la foto |
 | `Services/RentalDetailService`, `RentalDetailFetcher`, `RentalDetailExtractor` | Enriquecimiento. Completar los que faltan: `rentals:fetch-details` (`--missing-titles` para los títulos) |
 | `Services/RentalImageChecker` | Detección de alquilados |
-| `Services/RentalClassifier` | Ciudad, barrio y uso (para vivir / comercial) al importar: texto del aviso → valor ya conocido (detalle) → `default_city` de la fuente |
+| `Services/RentalClassifier` | Ciudad, barrio y uso (para vivir / comercial) al importar: texto del aviso → valor ya conocido (detalle) → `default_city` de la fuente (solo fuentes filtradas por ciudad) → ciudad que dedujo la IA. Sin ninguna, la ciudad queda desconocida y el aviso no se ve en ningún lado (ADR-009). |
 
 **Terrenos:**
 
@@ -131,7 +135,7 @@ Dónde se guardan las capturas y snapshots no es parte de Sources sino de Harves
 | `Services/BrowserLandScraper` | Orquesta todo el proceso de un sitio (capturas en `storage/app/captures/lands`) |
 | `Services/LandListingExtractor` | Extracción. Usa `services.groq.land_reasoning_effort` (default `medium`): con `low` la IA se rinde con listados largos y devuelve una lista vacía. |
 | `Services/LandImporter` | Importación en Lands (alta, reactivación, cambio de precio o de URL y desactivación). Sin enriquecimiento ni notificaciones por ahora. |
-| `Services/LandClassifier` | Ciudad y barrio al importar |
+| `Services/LandClassifier` | Ciudad y barrio al importar, en el mismo orden que `RentalClassifier` |
 
 **Casas:**
 
@@ -140,7 +144,14 @@ Dónde se guardan las capturas y snapshots no es parte de Sources sino de Harves
 | `Services/BrowserHouseScraper` | Orquesta todo el proceso de un sitio (capturas en `storage/app/captures/houses`) |
 | `Services/HouseListingExtractor` | Extracción (`services.groq.house_reasoning_effort`, default `medium`; con `high` se queda sin tokens) |
 | `Services/HouseImporter` | Importación en Houses (alta, reactivación, cambio de precio o de URL y desactivación) |
-| `Services/HouseClassifier` | Ciudad y barrio al importar |
+| `Services/HouseClassifier` | Ciudad y barrio al importar, en el mismo orden que `RentalClassifier` |
+
+**Terrenos y casas (venta):**
+
+| Clase | Subdominio |
+|---|---|
+| `Support/SalePriceCurrency` | Moneda de un precio de venta (ADR-010): un precio en pesos que vale menos de `harvesting.min_sale_price_usd` (7.000) dólares al último dólar guardado (`Currencies`) es en dólares. Hay inmobiliarias que publican "$275.000" por una casa (Garcia Susini, algunos lotes de Ricardo Rubio). Sin dólar guardado no corrige y lo deja en el log. |
+| `Actions/CorrectSalePriceCurrencies` | Corrección única de los terrenos y casas guardados antes de la regla: precio actual, pendiente e historial, cada uno con el dólar de su mes. Comando `harvesting:correct-sale-currency` (se puede correr más de una vez); después, `market:snapshot --backfill`. |
 
 Usa `App\Integrations\Groq\GroqClient` para hablar con la IA (modelos en `config/services.php`: `GROQ_MODEL` y `GROQ_REASONING_EFFORT` para extraer avisos, `GROQ_VISION_MODEL` para las fotos).
 
@@ -180,7 +191,7 @@ Igual para alquileres, terrenos y casas (ver ADR-003):
 |---|---|
 | Disponibilidad | Ciclo de vida del aviso: activo (`active`, sigue en el sitio), inactivo, alquilado (`rented_at`, cartel en la foto) y antiguo (detectado hace 3+ meses, `Rental::OLD_AFTER_MONTHS`). Para filtrar los disponibles: `Rental::available()`. |
 | Precio | `price` tal como lo publica la inmobiliaria + `price_amount` / `price_currency` normalizados (`Support/PriceParser`); detecta precios de relleno ("$1"). Siempre el último precio; el historial está en `Models/RentalPriceChange` (`priceChanges()`, `firstKnownPrice()`, `previousPrice()`). La tarjeta muestra "📉 Bajó de precio" con el precio anterior tachado (`hasPriceDrop()`; las búsquedas precargan `priceChanges`). |
-| Ubicación | `location` es el texto crudo de la inmobiliaria; `city` y `neighborhood` se resuelven de ahí (ver [Locations](#locations)). Si no aparece: la ciudad del detalle (IA, solo si está en la página) y después el `default_city` de la fuente. Son las opciones del filtro. |
+| Ubicación | `location` es el texto crudo de la inmobiliaria; `city` y `neighborhood` se resuelven de ahí (ver [Locations](#locations)). Si no aparece: la ciudad del detalle (IA, solo si está en la página), el `default_city` de la fuente (solo si su listado está filtrado por ciudad) y la ciudad que dedujo la IA al extraer. Son las opciones del filtro. Un alquiler sin ciudad no se muestra ni se avisa (ADR-009). |
 | Características | Del detalle: `covered_area`, `total_area`, `bedrooms`, `parking_spaces`, `age_years`, `services` (json de valores de `Enums/Utility`) y datos extra limpios. |
 | Identidad del aviso | `source` es el link del aviso, guardado decodificado (`Support/RentalLink`) para que el mismo aviso no se guarde dos veces. `external_id` es el id de la inmobiliaria sacado del link (si la fuente tiene `listing_id_pattern`), para reconocerlo si cambia la URL. `deactivated_at`: cuándo dejó de publicarse; si vuelve pasados 30 días es un aviso nuevo, así que una URL puede repetirse (`source` no es único). `site_path` es el `listing_url` de la fuente de donde salió. `source_path` no se usa (pendiente de borrar). |
 | Títulos | `content` es el título de la inmobiliaria; `title` es un título corto y descriptivo que escribe la IA desde el detalle (`RentalDetailExtractor`). La tarjeta muestra `title` y, si no hay, `content`. |
@@ -198,8 +209,8 @@ Igual para alquileres, terrenos y casas (ver ADR-003):
 | Disponibilidad | Activo (sigue publicado en el sitio) o no disponible. |
 | Precio | Mismas columnas que `Rental` (`source`, `external_id`, `site_path`, `content`, precio): texto de la inmobiliaria + monto y moneda normalizados (montos menores a 1.000 se toman como relleno). Precio por m² cuando hay superficie. Último precio + historial en `Models/LandPriceChange`, "Bajó de precio" en la tarjeta. |
 | Superficie | `area` en m² (la IA convierte hectáreas); se muestra en ha desde 1 ha. |
-| Ubicación | Ciudad y barrio (ver [Locations](#locations)), resueltos al importar por `Harvesting\Services\LandClassifier`: texto del aviso → valor ya conocido → `default_city` de la fuente. Reclasificar sin IA: `lands:classify`. |
-| Búsqueda | `Queries/LandSearch`: ciudad (chips, incluye "Sin especificar"), incluir no disponibles y orden (`LandSort`: más nuevos, precio con dólares primero, más grandes). |
+| Ubicación | Ciudad y barrio (ver [Locations](#locations)), resueltos al importar por `Harvesting\Services\LandClassifier`: texto del aviso → valor ya conocido → `default_city` de la fuente (solo filtradas por ciudad) → ciudad que dedujo la IA. Sin ciudad, el terreno no se muestra (ADR-009). Reclasificar sin IA: `lands:classify`. |
+| Búsqueda | `Queries/LandSearch`: ciudad (chips), incluir no disponibles y orden (`LandSort`: más nuevos, precio con dólares primero, más grandes). |
 
 **Hoy:** `app/Domains/Lands/` (`Models/Land`, `Enums/LandSort`, `Queries/LandSearch`). Pantalla: pestaña "Terrenos" (`/terrenos`, `LandController`, `resources/views/lands`), solo admins (ver [Members](#members)). Comando: `lands:analyze` (en producción los lunes a las 18:00; en modo debug cada 3 minutos, como los alquileres).
 
@@ -214,7 +225,7 @@ Pendiente: notificaciones.
 | Disponibilidad | Activa (sigue publicada en el sitio) o no disponible. |
 | Precio | Mismas columnas que `Land`: texto de la inmobiliaria + monto y moneda normalizados (montos menores a 1.000 se toman como relleno). Último precio + historial en `Models/HousePriceChange`, "Bajó de precio" en la tarjeta. |
 | Características | En lugar de `area`: dormitorios, baños, superficie cubierta (`covered_area`) y del terreno (`total_area`, en ha desde 1 ha), más datos extra de la IA. |
-| Ubicación | Ciudad y barrio (ver [Locations](#locations)), resueltos al importar por `Harvesting\Services\HouseClassifier`. Reclasificar sin IA: `houses:classify`. |
+| Ubicación | Ciudad y barrio (ver [Locations](#locations)), resueltos al importar por `Harvesting\Services\HouseClassifier`, igual que los terrenos. Sin ciudad, la casa no se muestra (ADR-009). Reclasificar sin IA: `houses:classify`. |
 | Búsqueda | `Queries/HouseSearch`: ciudad, incluir no disponibles y orden (`HouseSort`: más nuevas, precio con dólares primero, más grandes por m² cubiertos). |
 
 **Hoy:** `app/Domains/Houses/` (`Models/House`, `Enums/HouseSort`, `Queries/HouseSearch`). Pantalla: pestaña "Casas" (`/casas`, `HouseController`, `resources/views/houses`), solo admins. Comando: `houses:analyze` (en producción los lunes a las 18:30). Fuentes en `config/sources.php` `house_sites`. Sin notificaciones.
@@ -226,8 +237,8 @@ Pendiente: notificaciones.
 | Subdominio | Descripción |
 |---|---|
 | Series | Una clase por gráfico (`Contracts/PriceSeries`, en `Series/`: `ResidentialRentals`, `CommercialRentals`, `HousesForSale`, `LandsForSale`): qué avisos entran, qué precio se mide (`PriceUnit`: total, por m² o por m² cubierto), en qué monedas, si se agrupa por dormitorios (`groupsByBedrooms()`) y por rango de superficie. Hoy: alquileres para vivir y comerciales (ARS y USD), casas en venta (USD por m² cubierto, `covered_area`) y terrenos en venta (USD por m²); los avisos sin superficie quedan afuera. Se listan en `config/market.php`. |
-| Cotización | `Services/ExchangeRates`: promedio mensual del dólar (`market.dollar`, blue) bajado de argentinadatos.com (`App\Integrations\ArgentinaDatos`) a `exchange_rates`. Cada aviso se convierte con el promedio de su mes antes de calcular la mediana. |
-| Estadísticas | `Services/PriceStatsCalculator`: de los avisos **publicados en el mes** (`created_at`, así se puede reconstruir la historia), con el **primer precio conocido** de cada uno (`firstKnownPrice()` del historial; el actual si no tiene historial), saca cantidad, mediana, promedio, p25 y p75 por moneda, para toda la Comarca (ciudades de la Comarca y avisos sin ciudad, sin Bariloche) y por ciudad. `Support/Distribution` hace las cuentas. |
+| Cotización | Usa `Currencies\Services\ExchangeRates` (ver [Currencies](#currencies)): cada aviso se convierte con el promedio de su mes antes de calcular la mediana. `market:snapshot` actualiza los dólares antes de calcular. |
+| Estadísticas | `Services/PriceStatsCalculator`: de los avisos **publicados en el mes** (`created_at`, así se puede reconstruir la historia), con el **primer precio conocido** de cada uno (`firstKnownPrice()` del historial; el actual si no tiene historial), saca cantidad, mediana, promedio, p25 y p75 por moneda, para toda la Comarca (solo ciudades de la Comarca: ni Bariloche ni avisos sin ciudad, ADR-009) y por ciudad. `Support/Distribution` hace las cuentas. |
 | Rangos de superficie | Casas (m² cubiertos) y terrenos (m² del lote) también guardan estadísticas por rango (`price_stats.size_range`, clave de `SizeRange` como `0-1000`; null = todas las superficies), para comparar lugares con avisos parecidos. Cortes en `config('market.size_ranges')`, declarados por `PriceSeries::sizeRanges()`. Al cambiar los cortes: `market:snapshot --backfill`. |
 | Foto mensual | `Services/MarketSnapshot` + `market:snapshot`: guarda en `price_stats` (por serie, moneda, ciudad, rango y dormitorios) el mes pasado y el mes en curso (todos los días a las 04:00, así los gráficos tienen como mucho un día de atraso; el mes en curso se ve como "(en curso)" hasta que termina), reemplazando lo que hubiera de esos meses. `--month=YYYY-MM` calcula uno; `--backfill` toda la historia hasta el mes en curso. |
 | Gráficos | `Queries/PriceHistory` arma los puntos; `resources/views/market` + Chart.js (`resources/js/market-charts.js`). Cada gráfico tiene una línea de mediana por lugar (`PriceHistory::places()`: Toda la Comarca + cada ciudad con datos, incluida Bariloche, que está oculta en los listados; color fijo por lugar); un selector arriba (chips para sacar, buscador para agregar) aplica a todos y se guarda en `?places=`. La banda p25–p75 solo se ve con un único lugar. Cada gráfico con rangos tiene sus chips ("Todas" por defecto, en `?size[<serie>]=`). |
@@ -240,11 +251,22 @@ Pendiente: notificaciones.
 
 | Subdominio | Descripción |
 |---|---|
-| Ciudades | `Enums/City` (El Bolsón, Lago Puelo, El Hoyo, Epuyén, Cholila y Bariloche): etiqueta, alias (`City::aliases()`) y barrios conocidos (`City::neighborhoods()`) de cada una. `City::isInComarca()`: Bariloche no es de la Comarca, así que no suma en "Toda la Comarca" de Análisis. |
+| Ciudades | `Enums/City` (El Bolsón, Lago Puelo, El Hoyo, Epuyén, Cholila y Bariloche): etiqueta, alias (`City::aliases()`) y barrios conocidos (`City::neighborhoods()`, incluidos los de Bariloche) de cada una. `City::isInComarca()`: Bariloche no es de la Comarca, así que no suma en "Toda la Comarca" de Análisis. |
+| Ciudad desconocida | (ADR-009) Un aviso sin ciudad se guarda pero no se ve en ningún lado: ni en los listados ni en sus filtros (el scope `listed()` exige ciudad), ni se avisa (`Rental::isListed()`), ni suma en "Toda la Comarca". Uno de una localidad que no cubrimos ni se guarda (`Harvesting\Support\CoveredAreaFilter`). |
 | Ciudades ocultas | `config('locations.hidden_cities')` (hoy `bariloche`, mientras se prueban sus fuentes): sus avisos se guardan y tienen su línea en Análisis, pero no aparecen en los listados de alquileres, terrenos y casas (scope `listed()` de cada modelo, usado por `RentalSearch`, `LandSearch` y `HouseSearch`), ni en sus filtros de ciudad (`City::listed()`), ni se avisan como nuevos (`Rental::isListed()` en `RentalImporter`). Para mostrar una: sacarla de la lista. |
 | Reconocimiento | `Support/CityResolver` → `Data/ResolvedLocation`: ciudad y barrio a partir de los textos del aviso (alias + barrios conocidos, basado en evidencia, nunca adivina). Una ciudad de la Comarca (o un barrio suyo) le gana a Bariloche, porque los avisos de la Comarca la nombran como referencia ("a 120 km de Bariloche", "Depto. Bariloche"). |
 
 **Hoy:** `app/Domains/Locations/`. Para reconocer una ciudad, barrio o tipo de propiedad nuevo: agregarlo en `City::aliases()` / `City::neighborhoods()` / `PropertyUse::keywords()` y correr `rentals:classify`, `lands:classify` y `houses:classify` (sin IA, sin costo).
+
+## Currencies
+
+**Qué resuelve:** cuántos pesos vale un dólar cada mes. Lo usan Market (convierte los precios a una moneda para comparar) y Harvesting (reconoce precios de venta en dólares publicados con "$"). Núcleo compartido: no depende de ningún dominio (ADR-010).
+
+| Subdominio | Descripción |
+|---|---|
+| Cotización | `Services/ExchangeRates`: promedio mensual del dólar (`config('currencies.dollar')`, blue) bajado de argentinadatos.com (`App\Integrations\ArgentinaDatos`) a `exchange_rates` (tabla de Currencies, `Models/ExchangeRate`). `arsPerUsd($mes)` da el de ese mes; `latestArsPerUsd($mes)`, el de ese mes o el último guardado antes. Hoy lo actualiza `market:snapshot` todos los días. |
+
+---
 
 ## Subscriptions
 
@@ -387,3 +409,15 @@ Un ADR no se edita cuando cambia la decisión: se agrega uno nuevo que lo reempl
 - Decisión: todo lo que la app hace es una acción en `app/Domains/<Dominio>/Actions/` (reglas en "Acciones (casos de uso)"). Se llaman `Actions`, como en Laravel (Fortify, Jetstream) y como ya estaban en Members. Se adoptan de a poco: lo nuevo entra como acción y lo viejo se extrae al tocarlo.
 - Alternativas: carpeta `UseCases` (mismo concepto con otro nombre: dos nombres para lo mismo y no es la convención de Laravel); arquitectura hexagonal / clean completa con puertos, DTOs de entrada y salida y presenters por caso (demasiada ceremonia para una persona y un monolito chico); un README por dominio con sus casos de uso (duplica esta página y se desactualiza; acá ya hay una sección por dominio que la regla de CLAUDE.md obliga a mantener); dejar todo como está (los flujos siguen escondidos en los puntos de entrada y no se pueden reusar ni testear sin HTTP o consola).
 - Consecuencias: la carpeta `Actions/` es el índice de lo que hace la app, los flujos se testean sin HTTP ni consola y se reusan entre web, bot y comandos, y la IA tiene un punto de partida claro para explicar o cambiar una feature. A cambio, una clase más por flujo, la duda de qué es una acción y qué un servicio (se resuelve con la regla: la acción orquesta, el servicio hace el trabajo), y un tiempo en el que conviven flujos extraídos y sin extraer.
+
+### ADR-009 — Un aviso sin ciudad no se muestra, uno de otra localidad no se guarda, y la IA deduce la ciudad como último recurso (2026-12-18)
+- Contexto: `default_city` se usaba en fuentes cuyo listado no está filtrado por ciudad (Tomás Smart y Garcia Susini, de Bariloche), así que un lote de San Martín de los Andes quedó guardado como de Bariloche. Además, un aviso sin ciudad aparecía en los listados con "Sin especificar" y sumaba en "Toda la Comarca" de Análisis, aunque podía ser de cualquier lado (El Maitén). Y los avisos que solo nombran un barrio que no tenemos cargado quedaban sin ciudad. Ver `docs/bugs.md`.
+- Decisión: la ciudad sale, en orden, de los textos del aviso (`CityResolver`, sin IA), del valor ya conocido, del `default_city` de la fuente (solo si su `listing_url` está filtrado por ciudad: ahí es un dato, no una suposición) y de un campo `City` que la IA completa en la misma extracción (una de `City`, `other` o null). Si la IA dice `other` y nada lo desmiente, el aviso no se guarda. Si no hay ninguna pista, se guarda sin ciudad y no se ve en ningún lado (listados, filtros, notificaciones ni "Toda la Comarca"). Esto cambia ADR-001: la IA pasa a ser respaldo de la ciudad también en la extracción, no solo en el detalle.
+- Alternativas: (1) seguir sin IA y cargar a mano una lista de lugares de afuera (San Martín de los Andes, Esquel, El Maitén...) para descartar: determinista, pero nunca completa; (2) que la IA decida siempre la ciudad: más simple, pero adivina incluso cuando el texto lo dice y reclasificar dejaría de ser gratis; (3) guardar los avisos de otra localidad ocultos: ocupan lugar y no sirven para nada.
+- Consecuencias: ganamos que los listados, las notificaciones y los promedios solo tengan avisos de lugares que cubrimos, y que un barrio desconocido no deje el aviso afuera. Cuesta unos tokens más por aviso en la misma llamada (no hay llamadas nuevas). A cambio, la IA puede equivocarse con un barrio (por eso va después de los textos y del filtro de la fuente), `*:classify` no puede deducir ciudades nuevas (no llama a la IA: se recuperan en la próxima lectura de la fuente), y un aviso que la IA saca por error de la zona se pierde hasta que lo lea bien.
+
+### ADR-010 — El dólar pasa a un dominio compartido (Currencies) y un precio de venta en pesos demasiado bajo se toma como dólares (2026-12-18)
+- Contexto: algunas inmobiliarias publican los precios de venta en dólares con "$" a secas (Garcia Susini: "$275.000" por una casa; Ricardo Rubio: "$25.000" por un lote), la IA los lee como pesos y quedaban mal en las tarjetas y en los promedios de Análisis. Para detectarlo hace falta el dólar, que estaba en Market, y la regla de dependencias no deja que nadie dependa de Market.
+- Decisión: `exchange_rates`, `ExchangeRate` y `ExchangeRates` pasan a un dominio propio, Currencies, sin dependencias, que usan Market y Harvesting. En Harvesting, `SalePriceCurrency` toma como dólares un precio de venta en pesos que vale menos de `harvesting.min_sale_price_usd` (USD 7.000, unos 10-12 millones de pesos hoy) al último dólar guardado. El umbral está en dólares para que no haya que tocarlo con la inflación. Los ya guardados se corrigen una vez con `harvesting:correct-sale-currency`.
+- Alternativas: (1) un ADR que deje a Harvesting leer el dólar de Market: menos código, pero Market deja de ser una hoja y cualquier cambio de Análisis puede romper la cosecha; (2) un `bare_dollar_currency` por fuente en `config/sources.php`: explícito, pero solo cubre las fuentes que revisamos a mano (el de Ricardo Rubio apareció de casualidad); (3) un umbral fijo en pesos: hay que actualizarlo con la inflación.
+- Consecuencias: ganamos que se corrija cualquier fuente con el mismo problema sin configurar nada, y que Market siga sin dependientes. A cambio es una heurística: una propiedad realmente en pesos por menos de USD 7.000 se tomaría como dólares (hoy no existe), y sin dólar guardado no se corrige (queda en el log). Hay un dominio más, chico. La corrección única (`CorrectSalePriceCurrencies`) escribe en Lands y Houses fuera de los importers, con sus modelos: es una excepción de una sola vez a la regla de que Harvesting escribe solo desde sus importers.

@@ -43,6 +43,7 @@ class HouseListingExtractor extends AiListingExtractor
             - "Price": precio de venta con la moneda, tal como aparece (ej: "U\$S 120.000", "$95.000.000", "Consultar"). null si no figura.
             - "Currency": "USD" si el precio es en dólares (U\$S, USD, US\$), "ARS" si es en pesos, null si no hay precio.
             - "Location": ubicación de la casa.
+            {$this->cityInstruction()}
             - "Bedrooms": cantidad de dormitorios. null si no se especifica.
             - "Bathrooms": cantidad de baños. null si no se especifica.
             - "CoveredArea": superficie cubierta (construida) en m², como número. null si no figura o es 0.
@@ -66,13 +67,14 @@ class HouseListingExtractor extends AiListingExtractor
                 'Price' => $nullableString,
                 'Currency' => ['type' => ['string', 'null'], 'enum' => ['ARS', 'USD', null]],
                 'Location' => $nullableString,
+                'City' => $this->citySchema(),
                 'Bedrooms' => $nullableInteger,
                 'Bathrooms' => $nullableInteger,
                 'CoveredArea' => $nullableNumber,
                 'TotalArea' => $nullableNumber,
                 'Image' => $nullableString,
             ],
-            'required' => ['Content', 'Link', 'Caracteristicas', 'Price', 'Currency', 'Location', 'Bedrooms', 'Bathrooms', 'CoveredArea', 'TotalArea', 'Image'],
+            'required' => ['Content', 'Link', 'Caracteristicas', 'Price', 'Currency', 'Location', 'City', 'Bedrooms', 'Bathrooms', 'CoveredArea', 'TotalArea', 'Image'],
             'additionalProperties' => false,
         ];
     }

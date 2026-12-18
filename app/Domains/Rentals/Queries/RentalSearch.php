@@ -17,7 +17,7 @@ use Throwable;
 
 /**
  * Rentals listing filters. Filter values are the enum values, plus UNKNOWN for rentals
- * whose city / property use couldn't be resolved. With addedBefore only rentals added up to
+ * whose property use couldn't be resolved (an unknown city is shown nowhere, ADR-009). With addedBefore only rentals added up to
  * that moment are listed and counted (free plan delay).
  */
 final readonly class RentalSearch

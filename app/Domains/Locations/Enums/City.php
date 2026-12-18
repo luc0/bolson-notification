@@ -97,7 +97,8 @@ enum City: string
         return match ($this) {
             self::ElBolson => ['Mallín Ahogado', 'Villa Turismo', 'Los Abedules', 'Las Quintas', 'Arrayanes', 'Barrio Venzano', 'Costanera Sur', 'Buena Vista'],
             self::LagoPuelo => ['Las Golondrinas', 'Entre Ríos'],
-            self::ElHoyo, self::Epuyen, self::Cholila, self::Bariloche => [],
+            self::Bariloche => ['Melipal', 'Arelauquen', 'Villa Los Coihues', 'Llao Llao', 'Colonia Suiza', 'Villa Campanario', 'Solares del Este', 'Las Victorias', 'Pájaro Azul'],
+            self::ElHoyo, self::Epuyen, self::Cholila => [],
         };
     }
 }

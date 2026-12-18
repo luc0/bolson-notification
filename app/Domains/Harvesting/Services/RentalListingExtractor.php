@@ -37,6 +37,7 @@ class RentalListingExtractor extends AiListingExtractor
             - "Price": precio de alquiler con la moneda, tal como aparece (ej: "$650.000", "U\$S 550", "Consultar"). null si no figura.
             - "Currency": "USD" si el precio es en dólares (U\$S, USD, US\$), "ARS" si es en pesos, null si no hay precio.
             - "Location": ubicación del alquiler.
+            {$this->cityInstruction()}
             - "Rooms": cantidad de ambientes. null si no se especifica.
             - "Bathrooms": cantidad de baños. null si no se especifica.
             - "Image": el src de la foto principal del aviso, tal cual aparece (ej: "#img-12"). No íconos ni logos. null si no hay.
@@ -57,11 +58,12 @@ class RentalListingExtractor extends AiListingExtractor
                 'Price' => $nullableString,
                 'Currency' => ['type' => ['string', 'null'], 'enum' => ['ARS', 'USD', null]],
                 'Location' => $nullableString,
+                'City' => $this->citySchema(),
                 'Rooms' => $nullableInteger,
                 'Bathrooms' => $nullableInteger,
                 'Image' => $nullableString,
             ],
-            'required' => ['Content', 'Link', 'Caracteristicas', 'Price', 'Currency', 'Location', 'Rooms', 'Bathrooms', 'Image'],
+            'required' => ['Content', 'Link', 'Caracteristicas', 'Price', 'Currency', 'Location', 'City', 'Rooms', 'Bathrooms', 'Image'],
             'additionalProperties' => false,
         ];
     }

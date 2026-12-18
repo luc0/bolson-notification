@@ -12,8 +12,7 @@ use App\Domains\Market\Series\ResidentialRentals;
 |
 | Price stats of the Análisis section (Market domain).
 |
-| - dollar: dollar type used to convert prices (argentinadatos.com: "blue", "oficial", "bolsa"...).
-|   Real estate is priced with the blue dollar. After changing it, run market:snapshot --backfill.
+| Prices are converted with the dollar of config/currencies.php (Currencies domain).
 | - series: one class per chart (App\Domains\Market\Contracts\PriceSeries), in this order.
 | - size_ranges: m² bounds of the size ranges per series key ([1000, 5000] = up to 1000, 1000 to 5000,
 |   more than 5000). Lands by plot area, houses by built area. After changing them, run market:snapshot --backfill.
@@ -21,8 +20,6 @@ use App\Domains\Market\Series\ResidentialRentals;
 */
 
 return [
-
-    'dollar' => env('MARKET_DOLLAR', 'blue'),
 
     'series' => [
         ResidentialRentals::class,

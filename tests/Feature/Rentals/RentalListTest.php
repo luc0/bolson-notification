@@ -6,7 +6,7 @@ use App\Domains\Rentals\Models\Rental;
 
 function createRental(string $link, bool $active = true, ?string $createdAt = null): Rental
 {
-    $rental = Rental::create(['source' => $link, 'content' => "Rental {$link}", 'description' => 'desc', 'active' => $active, 'property_use' => 'residential']);
+    $rental = Rental::create(['source' => $link, 'content' => "Rental {$link}", 'description' => 'desc', 'active' => $active, 'property_use' => 'residential', 'city' => City::ElBolson]);
     $rental->forceFill(['created_at' => $createdAt ?? now()])->save();
 
     return $rental;
@@ -118,10 +118,11 @@ it('filters by city and offers only cities with rentals', function () {
     createRental('https://example.com/bolson')->update(['city' => City::ElBolson]);
     createRental('https://example.com/bolson-2')->update(['city' => City::ElBolson, 'neighborhood' => 'Mallín Ahogado']);
     createRental('https://example.com/puelo')->update(['city' => City::LagoPuelo]);
-    createRental('https://example.com/unknown');
+    createRental('https://example.com/unknown')->update(['city' => null]);
 
     $this->get('/')
-        ->assertSeeInOrder(['El Bolsón (2)', 'Lago Puelo (1)', 'Sin especificar (1)'])
+        ->assertSeeInOrder(['El Bolsón (2)', 'Lago Puelo (1)'])
+        ->assertDontSee('Sin especificar')
         ->assertDontSee('Cholila (');
 
     $this->get('/?cities[]=lago_puelo')
@@ -131,7 +132,7 @@ it('filters by city and offers only cities with rentals', function () {
     $this->get('/?cities[]=el_bolson&cities[]=unknown')
         ->assertSee('Rental https://example.com/bolson-2')
         ->assertSee('📍 Mallín Ahogado, El Bolsón')
-        ->assertSee('Rental https://example.com/unknown')
+        ->assertDontSee('Rental https://example.com/unknown')
         ->assertDontSee('Rental https://example.com/puelo');
 });
 

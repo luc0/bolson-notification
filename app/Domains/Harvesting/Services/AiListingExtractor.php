@@ -2,6 +2,7 @@
 
 namespace App\Domains\Harvesting\Services;
 
+use App\Domains\Locations\Enums\City;
 use App\Domains\Sources\Data\Source;
 use App\Integrations\Groq\GroqClient;
 use Illuminate\Http\Client\Response;
@@ -14,6 +15,9 @@ use Illuminate\Support\Facades\Log;
 abstract class AiListingExtractor
 {
     private const MAX_ATTEMPTS = 2;
+
+    // "City" value of a listing from a place we don't cover.
+    public const OTHER_CITY = 'other';
 
     public function __construct(private readonly GroqClient $groq) {}
 
@@ -34,6 +38,27 @@ abstract class AiListingExtractor
     protected function reasoningEffort(): string
     {
         return config('services.groq.reasoning_effort');
+    }
+
+    /**
+     * Prompt line of the "City" field: the AI places a listing that only names a neighborhood (fallback of
+     * CityResolver, ADR-009), or flags it as somewhere else ("other": it isn't stored).
+     */
+    protected function cityInstruction(): string
+    {
+        $cities = collect(City::cases())->map(fn (City $city) => "\"{$city->value}\" ({$city->label()})")->implode(', ');
+
+        return <<<EOT
+            - "City": localidad del aviso, una de: {$cities}. Si solo nombra un barrio o paraje, deducí la localidad (ej: Mallín Ahogado es El Bolsón, Melipal es Bariloche). "other" si es de otra localidad (ej: El Maitén, Esquel, Dina Huapi, San Martín de los Andes). null si el aviso no da ninguna pista.
+            EOT;
+    }
+
+    /**
+     * @return array JSON schema of the "City" field.
+     */
+    protected function citySchema(): array
+    {
+        return ['type' => ['string', 'null'], 'enum' => [...City::values(), self::OTHER_CITY, null]];
     }
 
     /**

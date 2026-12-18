@@ -2,6 +2,7 @@
 
 namespace App\Domains\Market\Services;
 
+use App\Domains\Currencies\Services\ExchangeRates;
 use App\Domains\Market\Contracts\PriceSeries;
 use App\Domains\Market\Models\PriceStat;
 use App\Domains\Market\Support\PriceSeriesRegistry;

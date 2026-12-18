@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Domains\Market\Models;
+namespace App\Domains\Currencies\Models;
 
 use Illuminate\Database\Eloquent\Model;
 

@@ -10,12 +10,10 @@ use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Houses for sale listing: available ones by default, filtered by city and sorted by date, price or area.
- * City values are the City enum values, plus UNKNOWN for houses whose city couldn't be resolved.
+ * City values are the City enum values (listings of an unknown city are shown nowhere, ADR-009).
  */
 final readonly class HouseSearch
 {
-    public const UNKNOWN = 'unknown';
-
     /**
      * @param  string[]  $cities
      */
@@ -66,26 +64,14 @@ final readonly class HouseSearch
             ->filter(fn (City $city) => $counts->has($city->value))
             ->mapWithKeys(fn (City $city) => [$city->value => "{$city->label()} ({$counts[$city->value]})"]);
 
-        // pluck() turns the null value into an empty string key.
-        $unknownCount = $counts->get('', 0);
-        if ($unknownCount > 0) {
-            $options->put(self::UNKNOWN, "Sin especificar ({$unknownCount})");
-        }
-
         return $options->all();
     }
 
     /**
-     * @return array<int, City|null> null = unknown city.
+     * @return City[]
      */
     private function selectedCities(): array
     {
-        $cities = array_values(array_filter(array_map(fn (string $value) => City::tryFrom($value), $this->cities)));
-        $includesUnknown = in_array(self::UNKNOWN, $this->cities, true);
-        if ($includesUnknown) {
-            $cities[] = null;
-        }
-
-        return $cities;
+        return array_values(array_filter(array_map(fn (string $value) => City::tryFrom($value), $this->cities)));
     }
 }

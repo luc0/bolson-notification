@@ -7,7 +7,7 @@ use App\Domains\Members\Models\User;
 function createLand(string $link, array $attributes = []): Land
 {
     return Land::create([
-        'source' => $link, 'content' => "Land {$link}", 'site_path' => 'https://example.com/terrenos', 'active' => true,
+        'source' => $link, 'content' => "Land {$link}", 'site_path' => 'https://example.com/terrenos', 'active' => true, 'city' => City::ElBolson,
         ...$attributes,
     ]);
 }
@@ -84,15 +84,16 @@ it('has a Terrenos tab in the navigation', function () {
     $this->get('/')->assertSee(route('lands.index'), false)->assertSee('Terrenos');
 });
 
-it('filters by city, including lands without a known city', function () {
+it('filters by city and shows lands of an unknown city nowhere', function () {
     createLand('https://example.com/bolson', ['city' => City::ElBolson]);
     createLand('https://example.com/puelo', ['city' => City::LagoPuelo]);
-    createLand('https://example.com/unknown');
+    createLand('https://example.com/unknown', ['city' => null]);
 
     $this->get('/terrenos')
         ->assertSee('El Bolsón (1)')
         ->assertSee('Lago Puelo (1)')
-        ->assertSee('Sin especificar (1)');
+        ->assertDontSee('Sin especificar')
+        ->assertDontSee('Land https://example.com/unknown');
 
     $this->get('/terrenos?cities[]=lago_puelo')
         ->assertSee('Land https://example.com/puelo')
@@ -101,7 +102,7 @@ it('filters by city, including lands without a known city', function () {
 
     $this->get('/terrenos?cities[]=el_bolson&cities[]=unknown')
         ->assertSee('Land https://example.com/bolson')
-        ->assertSee('Land https://example.com/unknown')
+        ->assertDontSee('Land https://example.com/unknown')
         ->assertDontSee('Land https://example.com/puelo');
 });
 

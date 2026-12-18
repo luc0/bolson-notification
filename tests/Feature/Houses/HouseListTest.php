@@ -7,7 +7,7 @@ use App\Domains\Members\Models\User;
 function createHouse(string $link, array $attributes = []): House
 {
     return House::create([
-        'source' => $link, 'content' => "House {$link}", 'site_path' => 'https://example.com/casas', 'active' => true,
+        'source' => $link, 'content' => "House {$link}", 'site_path' => 'https://example.com/casas', 'active' => true, 'city' => City::ElBolson,
         ...$attributes,
     ]);
 }
@@ -84,15 +84,16 @@ it('sorts by covered area with unknown areas last', function () {
         ->assertSeeInOrder(['House https://example.com/big', 'House https://example.com/small', 'House https://example.com/no-area']);
 });
 
-it('filters by city, including houses without a known city', function () {
+it('filters by city and shows houses of an unknown city nowhere', function () {
     createHouse('https://example.com/bolson', ['city' => City::ElBolson]);
     createHouse('https://example.com/puelo', ['city' => City::LagoPuelo]);
-    createHouse('https://example.com/unknown');
+    createHouse('https://example.com/unknown', ['city' => null]);
 
     $this->get('/casas')
         ->assertSee('El Bolsón (1)')
         ->assertSee('Lago Puelo (1)')
-        ->assertSee('Sin especificar (1)');
+        ->assertDontSee('Sin especificar')
+        ->assertDontSee('House https://example.com/unknown');
 
     $this->get('/casas?cities[]=lago_puelo')
         ->assertSee('House https://example.com/puelo')
