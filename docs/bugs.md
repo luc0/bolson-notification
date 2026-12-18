@@ -11,6 +11,14 @@ Cada entrada dice:
 
 ---
 
+## 2026-12-18 — La IA marcaba como "otra localidad" avisos sin ubicación o de un barrio desconocido
+
+- **Qué pasaba:** con la primera versión del campo `City` (ADR-009), la IA respondía `other` para un alquiler de Raíces en el Sur sin ninguna pista de ubicación y para uno de "Villa del Lago" (un barrio que no tenemos cargado). Los dos se descartaban sin guardarse.
+- **Impacto:** solo local, se vio en la primera prueba real con `rentals:analyze`. Eran avisos buenos de Lago Puelo que no se habrían mostrado ni avisado.
+- **Causa:** el prompt decía "`other` si es de otra localidad" sin aclarar que hace falta que el aviso **nombre** otra ciudad. Ante la duda, la IA elegía `other` en lugar de null, y `other` es la opción que borra.
+- **Arreglo:** el prompt ahora dice "`other` SOLO si el aviso nombra explícitamente otra ciudad o pueblo; un barrio, paraje o calle que no reconocés es null". En la segunda lectura, "Villa del Lago" quedó en Lago Puelo y el aviso sin ubicación quedó guardado sin ciudad (oculto, recuperable).
+- **Lección:** cuando una respuesta de la IA dispara algo irreversible (no guardar), la instrucción tiene que pedir evidencia explícita, y el caso dudoso tiene que caer en la opción que se puede deshacer.
+
 ## 2026-12-18 — Precios de venta en dólares publicados con "$" se guardaban como pesos
 
 - **Qué pasaba:** Garcia Susini (Bariloche) publica "$275.000" por una casa en barrio cerrado y Ricardo Rubio "$25.000" por un lote: son dólares, pero la IA los leía como pesos. La tarjeta mostraba "$25.000" y el precio por m² quedaba absurdo.

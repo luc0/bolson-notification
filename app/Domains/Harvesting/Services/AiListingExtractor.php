@@ -49,7 +49,7 @@ abstract class AiListingExtractor
         $cities = collect(City::cases())->map(fn (City $city) => "\"{$city->value}\" ({$city->label()})")->implode(', ');
 
         return <<<EOT
-            - "City": localidad del aviso, una de: {$cities}. Si solo nombra un barrio o paraje, deducí la localidad (ej: Mallín Ahogado es El Bolsón, Melipal es Bariloche). "other" si es de otra localidad (ej: El Maitén, Esquel, Dina Huapi, San Martín de los Andes). null si el aviso no da ninguna pista.
+            - "City": localidad del aviso, una de: {$cities}. Si solo nombra un barrio o paraje, deducí la localidad (ej: Mallín Ahogado es El Bolsón, Melipal es Bariloche). "other" SOLO si el aviso nombra explícitamente otra ciudad o pueblo (ej: El Maitén, Esquel, Dina Huapi, San Martín de los Andes). Un barrio, paraje o calle que no reconocés no es otra localidad: null. null también si el aviso no dice dónde queda.
             EOT;
     }
 
