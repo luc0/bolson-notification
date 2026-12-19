@@ -4,9 +4,6 @@
         {{-- Contenido principal --}}
         <div class="px-4 sm:px-6 lg:px-8 py-6">
             <h1 class="sr-only">Alquileres en la Comarca Andina</h1>
-            <div class="mb-3 flex justify-end">
-                <x-sort-menu :options="$filterChips['sort']" />
-            </div>
 
                 @if($freePlanDelayDays !== null)
                     <div class="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">

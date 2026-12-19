@@ -24,18 +24,23 @@
     ];
 @endphp
 
-<div class="mt-8 space-y-10">
+<div class="mt-6 space-y-10">
     @forelse(collect($sections)->filter(fn ($section) => $section['rentals']->isNotEmpty()) as $section)
         <section>
-            <div class="mb-6">
-                <h2 @class([
-                    'text-2xl font-bold',
-                    'text-gray-900 dark:text-gray-100' => $loop->first,
-                    'text-gray-500 dark:text-gray-400' => !$loop->first,
-                ])>
-                    {{ $section['title'] }}
-                    <span class="text-base font-medium text-gray-400">({{ $section['rentals']->count() }})</span>
-                </h2>
+            <div class="mb-3">
+                <div class="flex items-center justify-between gap-3">
+                    <h2 @class([
+                        'text-lg font-bold',
+                        'text-gray-900 dark:text-gray-100' => $loop->first,
+                        'text-gray-500 dark:text-gray-400' => !$loop->first,
+                    ])>
+                        {{ $section['title'] }}
+                        <span class="text-sm font-medium text-gray-400">({{ $section['rentals']->count() }})</span>
+                    </h2>
+                    @if($loop->first)
+                        <x-sort-menu :options="$filterChips['sort']" />
+                    @endif
+                </div>
                 @if($section['subtitle'])
                     <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ $section['subtitle'] }}</p>
                 @endif
