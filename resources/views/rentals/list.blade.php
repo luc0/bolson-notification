@@ -7,7 +7,7 @@
 
     $sections = [
         [
-            'title' => 'Propiedades Disponibles',
+            'title' => 'Disponibles',
             'subtitle' => null,
             'rentals' => $recentRentals,
         ],

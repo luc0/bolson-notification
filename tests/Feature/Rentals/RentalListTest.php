@@ -54,7 +54,7 @@ it('groups rentals into recent, old and inactive sections in that order', functi
     $this->get('/?include_inactive=1')
         ->assertOk()
         ->assertSeeInOrder([
-            'Propiedades Disponibles', 'Rental https://example.com/recent',
+            'Disponibles', 'Rental https://example.com/recent',
             'Antiguas', 'Rental https://example.com/old',
             'No disponibles', 'Rental https://example.com/inactive',
         ])
