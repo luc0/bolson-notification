@@ -64,13 +64,13 @@ class RentalController extends Controller
     }
 
     /**
-     * Active filters inside "Más filtros" (the default use doesn't count), so it opens when there's any.
+     * Active filters inside the "Filtros" sheet (the default use doesn't count), shown on its button.
      */
     private function moreFiltersCount(RentalSearch $search): int
     {
         $isCustomUse = $search->propertyUses !== self::DEFAULT_USES;
 
-        return count(array_filter([$isCustomUse, $search->priceRange !== null, ! empty($search->rooms), $search->withNaturalGas]));
+        return count(array_filter([$isCustomUse, $search->priceRange !== null, ! empty($search->rooms), $search->withNaturalGas, $search->includeInactive]));
     }
 
     /**
@@ -124,12 +124,7 @@ class RentalController extends Controller
             'rooms' => $this->toggleChips('rooms', null, $search->roomOptions(), $search->rooms, $url),
             'gas' => [$this->switchChip('gas', '🔥 Con gas natural ('.$search->naturalGasCount().')', $search->withNaturalGas, $url)],
             'include_inactive' => [$this->switchChip('include_inactive', 'No disponibles', $search->includeInactive, $url)],
-            // Newest is the default: no chip for it, clicking the active price sort goes back to it.
-            'sort' => collect([RentalSort::PriceAsc, RentalSort::PriceDesc])->map(fn (RentalSort $sort) => [
-                'label' => $sort->label(),
-                'url' => $url(['sort' => $search->sort() === $sort ? RentalSort::Newest : $sort]),
-                'active' => $search->sort() === $sort,
-            ])->all(),
+            'sort' => $this->sortOptions(RentalSort::cases(), $search->sort(), $url),
         ];
     }
 

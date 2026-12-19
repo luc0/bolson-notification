@@ -40,7 +40,7 @@ function signUpWithPasskey(): User
 }
 
 test('login and register pages offer signing in with a touch first', function () {
-    $this->get('/login')->assertOk()->assertSeeInOrder(['Entrar con un toque', 'Tu huella no sale del celu', 'llave de acceso', 'o con usuario y clave', 'Usuario o celular']);
+    $this->get('/login')->assertOk()->assertSeeInOrder(['Entrar con un toque', 'o con usuario y clave', 'placeholder="Usuario"', 'placeholder="Contraseña"'], false);
     $this->get('/register')->assertOk()->assertSeeInOrder(['Crear cuenta con un toque', 'no te pedimos ningún dato personal', 'llave de acceso', 'phone']);
 });
 

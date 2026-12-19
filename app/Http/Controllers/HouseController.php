@@ -36,12 +36,7 @@ class HouseController extends Controller
 
         return [
             'cities' => $this->toggleChips('cities', 'Todas', HouseSearch::cityOptions(), $search->cities, $url),
-            // Newest is the default: no chip for it, clicking the active sort goes back to it.
-            'sort' => collect([HouseSort::PriceAsc, HouseSort::PriceDesc, HouseSort::AreaDesc])->map(fn (HouseSort $sort) => [
-                'label' => $sort->label(),
-                'url' => $url(['sort' => $search->sort() === $sort ? HouseSort::Newest : $sort]),
-                'active' => $search->sort() === $sort,
-            ])->all(),
+            'sort' => $this->sortOptions(HouseSort::cases(), $search->sort(), $url),
             'include_inactive' => [$this->switchChip('include_inactive', 'No disponibles', $search->includeInactive, $url)],
         ];
     }

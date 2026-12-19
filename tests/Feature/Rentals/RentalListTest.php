@@ -145,7 +145,7 @@ it('shows one-click city chips that toggle the filter', function () {
     // Active chip removes the city, inactive chip adds it, "Todas" clears the filter.
     $page->assertSee('href="'.e(route('rentals.index', absolute: false)).'"', false)
         ->assertSee('href="'.e(route('rentals.index', ['cities' => ['el_bolson', 'lago_puelo']], false)).'"', false)
-        ->assertSee('href="'.e(route('rentals.index', ['cities' => ['el_bolson'], 'include_inactive' => 1], false)).'"', false);
+        ->assertSee('href="'.e(route('rentals.index', ['cities' => ['el_bolson'], 'include_inactive' => 1], false)).'#filtros"', false);
 
     expect($page->getContent())->toMatch('/aria-current="true"\s*>El Bolsón \(1\)/');
 });
@@ -160,7 +160,7 @@ it('shows rentals to live in by default and every use with "Todos"', function ()
         ->assertDontSee('Rental https://example.com/store')
         ->assertDontSee('Rental https://example.com/unknown')
         ->assertSeeInOrder(['Para vivir (1)', 'Local / comercial (1)'])
-        ->assertSee('href="'.e(route('rentals.index', ['uses' => 'all'], false)).'"', false);
+        ->assertSee('href="'.e(route('rentals.index', ['uses' => 'all'], false)).'#filtros"', false);
     expect($page->getContent())->toMatch('/aria-current="true"\s*>Para vivir \(1\)/');
 
     $this->get('/?uses=all')
@@ -181,10 +181,10 @@ it('filters by property use and combines it with the city', function () {
         ->assertDontSee('Rental https://example.com/puelo-store');
 
     // Toggling the use keeps the selected city; going back to the default use drops it from the URL.
-    $page->assertSee('href="'.e(route('rentals.index', ['cities' => ['el_bolson'], 'uses' => ['commercial', 'residential']], false)).'"', false)
-        ->assertSee('href="'.e(route('rentals.index', ['cities' => ['el_bolson'], 'uses' => 'all'], false)).'"', false);
+    $page->assertSee('href="'.e(route('rentals.index', ['cities' => ['el_bolson'], 'uses' => ['commercial', 'residential']], false)).'#filtros"', false)
+        ->assertSee('href="'.e(route('rentals.index', ['cities' => ['el_bolson'], 'uses' => 'all'], false)).'#filtros"', false);
     $this->get('/?uses[]=commercial&uses[]=residential')
-        ->assertSee('href="'.e(route('rentals.index', ['uses' => 'all'], false)).'"', false);
+        ->assertSee('href="'.e(route('rentals.index', ['uses' => 'all'], false)).'#filtros"', false);
 });
 
 it('shows when a rental dropped its price', function () {

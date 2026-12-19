@@ -36,12 +36,7 @@ class LandController extends Controller
 
         return [
             'cities' => $this->toggleChips('cities', 'Todas', LandSearch::cityOptions(), $search->cities, $url),
-            // Newest is the default: no chip for it, clicking the active sort goes back to it.
-            'sort' => collect([LandSort::PriceAsc, LandSort::PriceDesc, LandSort::AreaDesc])->map(fn (LandSort $sort) => [
-                'label' => $sort->label(),
-                'url' => $url(['sort' => $search->sort() === $sort ? LandSort::Newest : $sort]),
-                'active' => $search->sort() === $sort,
-            ])->all(),
+            'sort' => $this->sortOptions(LandSort::cases(), $search->sort(), $url),
             'include_inactive' => [$this->switchChip('include_inactive', 'No disponibles', $search->includeInactive, $url)],
         ];
     }

@@ -3,7 +3,10 @@
     <div class="min-h-screen">
         {{-- Contenido principal --}}
         <div class="px-4 sm:px-6 lg:px-8 py-6">
-            <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-3">Alquileres en la Comarca Andina</h1>
+            <h1 class="sr-only">Alquileres en la Comarca Andina</h1>
+            <div class="mb-3 flex justify-end">
+                <x-sort-menu :options="$filterChips['sort']" />
+            </div>
 
                 @if($freePlanDelayDays !== null)
                     <div class="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
@@ -41,32 +44,26 @@
                     </ol>
                 </div>
 
-                {{-- One-click filters: each chip is a link --}}
-                <div class="mt-6 -mb-2 space-y-2">
-                    <nav class="flex flex-wrap items-center gap-2" aria-label="Ciudad">
-                        @foreach($filterChips['cities'] as $chip) <x-filter-chip :chip="$chip" /> @endforeach
-                    </nav>
-                    <details class="more-filters" @if($moreFiltersCount) open @endif>
-                        <summary class="filter-chip cursor-pointer select-none">
-                            Más filtros @if($moreFiltersCount) ({{ $moreFiltersCount }}) @endif
-                        </summary>
-                        <nav class="mt-2 flex flex-wrap items-center gap-2" aria-label="Tipo, precio, ambientes y servicios">
-                            @foreach($filterChips['uses'] as $chip) <x-filter-chip :chip="$chip" /> @endforeach
-                            <span class="filter-divider" aria-hidden="true"></span>
-                            @foreach($filterChips['price'] as $chip) <x-filter-chip :chip="$chip" /> @endforeach
-                            <span class="filter-divider" aria-hidden="true"></span>
-                            @foreach($filterChips['rooms'] as $chip) <x-filter-chip :chip="$chip" /> @endforeach
-                            <span class="filter-divider" aria-hidden="true"></span>
-                            @foreach($filterChips['gas'] as $chip) <x-filter-chip :chip="$chip" /> @endforeach
-                        </nav>
-                    </details>
-                    <nav class="flex flex-wrap items-center gap-2 text-sm" aria-label="Orden">
-                        <span class="text-gray-500 dark:text-gray-400">Ordenar:</span>
-                        @foreach($filterChips['sort'] as $chip) <x-filter-chip :chip="$chip" /> @endforeach
-                        <span class="filter-divider" aria-hidden="true"></span>
-                        @foreach($filterChips['include_inactive'] as $chip) <x-filter-chip :chip="$chip" /> @endforeach
-                    </nav>
-                </div>
+                {{-- One row of chips (each one a link); the rest in the "Filtros" sheet --}}
+                <nav class="filter-row mt-2" aria-label="Filtros">
+                    <x-filter-sheet :count="$moreFiltersCount" :results="$rentals->count()">
+                        <x-filter-group title="Tipo">
+                            @foreach($filterChips['uses'] as $chip) <x-filter-chip :chip="$chip" fragment="filtros" /> @endforeach
+                        </x-filter-group>
+                        <x-filter-group title="Precio">
+                            @foreach($filterChips['price'] as $chip) <x-filter-chip :chip="$chip" fragment="filtros" /> @endforeach
+                        </x-filter-group>
+                        <x-filter-group title="Ambientes">
+                            @foreach($filterChips['rooms'] as $chip) <x-filter-chip :chip="$chip" fragment="filtros" /> @endforeach
+                        </x-filter-group>
+                        <x-filter-group title="Más">
+                            @foreach($filterChips['gas'] as $chip) <x-filter-chip :chip="$chip" fragment="filtros" /> @endforeach
+                            @foreach($filterChips['include_inactive'] as $chip) <x-filter-chip :chip="$chip" fragment="filtros" /> @endforeach
+                        </x-filter-group>
+                    </x-filter-sheet>
+                    <span class="filter-divider" aria-hidden="true"></span>
+                    @foreach($filterChips['cities'] as $chip) <x-filter-chip :chip="$chip" /> @endforeach
+                </nav>
 
                 {{-- Incluir la vista de listado de alquileres --}}
                 @include('rentals.list')

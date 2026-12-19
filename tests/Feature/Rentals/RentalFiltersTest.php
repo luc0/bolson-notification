@@ -68,9 +68,11 @@ it('sorts by price: pesos, then dollars, then without price', function () {
     $this->get('/?sort=price_asc')->assertSeeInOrder(['Rental low', 'Rental mid', 'Rental dollars', 'Rental ask']);
     $this->get('/?sort=price_desc')->assertSeeInOrder(['Rental mid', 'Rental low', 'Rental dollars', 'Rental ask']);
 
-    // Only the price sorts have a chip; newest is the default.
-    $page = $this->get('/')->assertSeeInOrder(['Menor precio', 'Mayor precio'])->assertDontSee('Más nuevos');
-    $page->assertSee('href="'.e(route('rentals.index', ['sort' => 'price_asc'], false)).'"', false);
+    // The "Ordenar" menu names the current sort and lists them all; newest is the default and stays out of the URL.
+    $page = $this->get('/')->assertSeeInOrder(['Ordenar:', 'Más nuevos', 'Más nuevos', 'Menor precio', 'Mayor precio']);
+    $page->assertSee('href="'.e(route('rentals.index', ['sort' => 'price_asc'], false)).'"', false)
+        ->assertSee('href="'.e(route('rentals.index', absolute: false)).'"', false);
+    $this->get('/?sort=price_desc')->assertSeeInOrder(['Ordenar:', 'Mayor precio']);
 });
 
 it('keeps the other filters in the chip links', function () {
@@ -79,23 +81,31 @@ it('keeps the other filters in the chip links', function () {
     $page = $this->get('/?price=400k_600k&rooms[]=2&sort=price_asc');
 
     // Price is single choice: the active chip clears it, keeping rooms and sort.
-    $page->assertSee('href="'.e(route('rentals.index', ['rooms' => ['2'], 'sort' => 'price_asc'], false)).'"', false)
-        // Default sort is not in the URL.
+    $page->assertSee('href="'.e(route('rentals.index', ['rooms' => ['2'], 'sort' => 'price_asc'], false)).'#filtros"', false)
+        // Default sort ("Más nuevos" in the menu) is not in the URL.
         ->assertSee('href="'.e(route('rentals.index', ['price' => '400k_600k', 'rooms' => ['2']], false)).'"', false)
         // The gas switch adds gas=1 to the current filters.
-        ->assertSee('href="'.e(route('rentals.index', ['price' => '400k_600k', 'rooms' => ['2'], 'gas' => 1, 'sort' => 'price_asc'], false)).'"', false);
+        ->assertSee('href="'.e(route('rentals.index', ['price' => '400k_600k', 'rooms' => ['2'], 'gas' => 1, 'sort' => 'price_asc'], false)).'#filtros"', false);
 });
 
-it('hides use, price, rooms and gas under "Más filtros", opened when one is not default', function () {
+it('keeps only the cities in the row and puts use, price, rooms, gas and unavailable in the "Filtros" sheet', function () {
     listedRental('one', ['rooms' => 1]);
 
-    expect($this->get('/')->getContent())->toMatch('/<details class="more-filters"\s*>.*Para vivir \(1\).*<\/details>/s');
-    expect($this->get('/?uses=all')->getContent())->toMatch('/<details class="more-filters"\s+open\s*>/');
+    $sheet = fn (string $url) => str($this->get($url)->getContent())->between('aria-label="Filtros">', '</template>')->toString();
 
-    expect($this->get('/')->getContent())->toMatch('/<details class="more-filters"\s*>/')
-        ->toContain('1 amb. (1)');
-    expect($this->get('/?rooms[]=1')->getContent())->toMatch('/<details class="more-filters"\s+open\s*>/')
-        ->toMatch('/Más filtros\s+\(1\)/');
+    expect($sheet('/'))->toContain('Para vivir (1)', '1 amb. (1)', 'Con gas natural', 'No disponibles')
+        ->not->toContain('El Bolsón (1)')
+        // Chips in the sheet bring it back open after the reload.
+        ->toContain('href="'.e(route('rentals.index', ['rooms' => ['1']], false)).'#filtros"');
+    $this->get('/')->assertSee('El Bolsón (1)')->assertSee('Ver 1 resultado');
+});
+
+it('counts the active filters of the sheet on its button', function () {
+    listedRental('one', ['rooms' => 1]);
+
+    expect($this->get('/')->getContent())->not->toMatch('/Filtros\s+\(\d\)/');
+    expect($this->get('/?uses=all')->getContent())->toMatch('/Filtros\s+\(1\)/');
+    expect($this->get('/?rooms[]=1&include_inactive=1')->getContent())->toMatch('/Filtros\s+\(2\)/');
 });
 
 it('leaves the hidden cities and rentals of an unknown city out of the listing and the city filter', function () {

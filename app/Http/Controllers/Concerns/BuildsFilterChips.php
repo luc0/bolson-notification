@@ -45,6 +45,20 @@ trait BuildsFilterChips
         })->values()->all();
     }
 
+    /**
+     * Every sort of the listing for the "Ordenar" menu, the current one marked active.
+     *
+     * @param  array<int, \BackedEnum>  $sorts  each with a label()
+     */
+    private function sortOptions(array $sorts, \BackedEnum $current, callable $url): array
+    {
+        return collect($sorts)->map(fn (\BackedEnum $sort) => [
+            'label' => $sort->label(),
+            'url' => $url(['sort' => $sort]),
+            'active' => $sort === $current,
+        ])->all();
+    }
+
     private function switchChip(string $parameter, string $label, bool $isOn, callable $url): array
     {
         return ['label' => ($isOn ? '✓ ' : '').$label, 'url' => $url([$parameter => ! $isOn]), 'active' => $isOn];

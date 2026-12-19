@@ -10,20 +10,17 @@
 <x-app-layout>
     <div class="min-h-screen">
         <div class="px-4 sm:px-6 lg:px-8 py-6">
-            <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-3">Casas en venta en la Comarca Andina</h1>
-
-            {{-- One-click filters: each chip is a link --}}
-            <div class="mt-6 -mb-2 space-y-2">
-                <nav class="flex flex-wrap items-center gap-2" aria-label="Ciudad">
-                    @foreach($filterChips['cities'] as $chip) <x-filter-chip :chip="$chip" /> @endforeach
-                </nav>
-                <nav class="flex flex-wrap items-center gap-2 text-sm" aria-label="Orden">
-                    <span class="text-gray-500 dark:text-gray-400">Ordenar:</span>
-                    @foreach($filterChips['sort'] as $chip) <x-filter-chip :chip="$chip" /> @endforeach
-                    <span class="filter-divider" aria-hidden="true"></span>
-                    @foreach($filterChips['include_inactive'] as $chip) <x-filter-chip :chip="$chip" /> @endforeach
-                </nav>
+            <div class="mb-3 flex items-baseline justify-between gap-3">
+                <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100">Casas en venta en la Comarca Andina</h1>
+                <x-sort-menu :options="$filterChips['sort']" />
             </div>
+
+            {{-- One row of chips that slides sideways: each chip is a link --}}
+            <nav class="filter-row mt-2" aria-label="Filtros">
+                @foreach($filterChips['cities'] as $chip) <x-filter-chip :chip="$chip" /> @endforeach
+                <span class="filter-divider" aria-hidden="true"></span>
+                @foreach($filterChips['include_inactive'] as $chip) <x-filter-chip :chip="$chip" /> @endforeach
+            </nav>
 
             <div class="mt-8 space-y-10">
                 @forelse(collect($sections)->filter(fn ($section) => $section['houses']->isNotEmpty()) as $section)
